@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56">
+  <title>Saca de café</title>
+  <path d="M18.5 16C16 12 14.5 8.5 14.5 5c3 1.5 5 1 7-.5 2 2 4.5 2 6.5 0 2 2 4.5 2 6.5 0 2 1.5 4 2 7 .5 0 3.5-1.5 7-4 11z" fill="#fffdf6" stroke="#074638" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M18.5 16C12 21 8 28.5 8 37.500c0 9 3.5 14 9.5 14h21c6 0 9.5-5 9.5-14C48 28.5 44 21 37.5 16z" fill="#ffe3b3" stroke="#074638" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M17 16.500h22" stroke="#f7a93b" stroke-width="3.5" stroke-linecap="round"/>
+  <g transform="rotate(32 28 35)" stroke="#6b3a12" stroke-width="2">
+    <ellipse cx="28" cy="35" rx="7.5" ry="10.5" fill="#ef7b5a"/>
+    <path d="M28 24.500c-4.5 6 4.5 15 0 21" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

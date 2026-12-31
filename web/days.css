@@ -1,0 +1,214 @@
+/* O dia: a situação em Hoje, as três atividades, o que falta e o fechamento. */
+.day-glance,
+.day-front,
+.day-now {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.day-glance {
+  align-content: start;
+  width: 100%;
+  padding-block: 0.75rem;
+}
+
+/* A resposta mais comprida fica por baixo, sem aparecer, e dá a altura em qualquer largura e
+   tamanho de letra. O que vem depois não desce debaixo do dedo. */
+.day-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.day-room > div,
+.day-room::before {
+  grid-area: 1 / 1;
+}
+
+.day-room > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-content: start;
+}
+
+/* Embaixo do texto: as três atividades e os espaços entre elas. */
+.day-room::before {
+  padding: 0 0 11rem 2.25rem;
+  content: attr(data-longest);
+  white-space: pre-line;
+  visibility: hidden;
+}
+
+.day-front > .link {
+  justify-self: start;
+}
+
+.day-top,
+.day-head,
+.day-around {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.day-top [role="status"] {
+  flex: 1 1 10rem;
+}
+
+/* No meio da altura de “Atualizar”, que fica ao lado. */
+.day-glance .consulted > span {
+  align-self: center;
+}
+
+.day-top h2,
+.day-sheet > .lots-top h1 {
+  flex: 1 1 100%;
+}
+
+.day-head,
+.day-around {
+  justify-content: space-between;
+}
+
+.day-head :is(h2, h3) {
+  margin: 0;
+}
+
+.day-head h3 {
+  font-size: 1.25rem;
+}
+
+.day-around {
+  margin-bottom: 1rem;
+}
+
+.day-now,
+.day-note,
+.day-sheet > .notice {
+  margin-bottom: 1.5rem;
+}
+
+.day-state {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.day-state > .icon {
+  color: var(--green);
+}
+
+.day-state > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.day-state.late > .icon {
+  color: var(--amber);
+}
+
+.day-state.late p:not(.strong) {
+  color: var(--ink);
+}
+
+.day-mark {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--green);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.day-mark.muted {
+  color: var(--soft);
+}
+
+.day-fronts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.day-fronts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.day-fronts dt {
+  color: var(--ink);
+  font-size: 1.125rem;
+}
+
+h2 ~ .day-front {
+  margin-top: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+h2 ~ .day-front + .day-front {
+  margin-top: 1.25rem;
+}
+
+.day-missing {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+}
+
+.notice .day-missing {
+  margin-block: 0.5rem;
+}
+
+.day-other {
+  display: grid;
+  grid-template-columns: minmax(0, 24rem);
+  gap: 0.75rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.day-other button {
+  justify-self: start;
+}
+
+/* Letra muito ampliada em tela estreita: nenhuma palavra se parte. */
+@container page (width < 18rem) {
+  .day-state > .icon,
+  .day-mark .icon,
+  .day-top .quiet .icon {
+    display: none;
+  }
+  .day-room::before {
+    padding: 0 0 15.75rem;
+  }
+  :is(.day-top, .lots-top) .quiet {
+    padding-inline: 0;
+  }
+  .day-head h3 {
+    font-size: 1.125rem;
+  }
+  .day-missing {
+    padding-left: 1rem;
+  }
+  /* O texto não encosta na borda do botão. */
+  .day-other button {
+    justify-self: stretch;
+  }
+}
+
+/* Cada atividade ocupa mais uma linha. */
+@container page (width < 11rem) {
+  .day-room::before {
+    padding-bottom: 21rem;
+  }
+}

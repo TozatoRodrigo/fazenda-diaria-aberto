@@ -1,0 +1,15 @@
+/* Café. Letra muito ampliada em tela estreita: "beneficiamento" e "beneficiado" cabem sem partir. */
+@container page (width < 18rem) {
+  .work-forms a {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 0.125rem;
+    font-size: 0.9375rem;
+  }
+  .rows a[href^="#/anotar/cafe"] img {
+    display: none;
+  }
+  .entries .pane > .work-summary strong {
+    font-size: 1.1875rem;
+  }
+}

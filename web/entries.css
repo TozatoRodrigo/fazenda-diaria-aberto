@@ -1,0 +1,172 @@
+/* O que foi feito em um lançamento: a quantidade, o dia e o destino, um por linha. */
+.work-summary,
+.entry-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.work-summary strong {
+  font-size: 1.125rem;
+}
+
+/* Lançamentos: a lista e um lançamento aberto. O resto da tela é o do Diário. */
+.entry-line {
+  gap: 0.25rem;
+}
+
+.entry-line .step,
+.records span.step {
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+/* O texto se alinha com o da linha de cima, a do recebimento. */
+.records span.step {
+  gap: 0.75rem;
+}
+
+.entries .pill.late {
+  background: #fff3d1;
+  color: var(--amber);
+}
+
+.entries .pane > .work-summary {
+  gap: 0.25rem;
+  margin-bottom: 1.5rem;
+  font-size: 1.125rem;
+}
+
+.entries .pane > .work-summary strong {
+  font:
+    700 1.5rem / 1.4 "Noto Serif",
+    serif;
+}
+
+.records .work-summary .literal {
+  font-size: inherit;
+}
+
+/* Meus registros: o que chegou antes desta visita. */
+.arrivals {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.arrivals > .row,
+.arrivals > ul {
+  width: 100%;
+}
+
+/* Sem margem dos lados, Atualizar alinha com as bordas da lista e nada passa delas. */
+.arrivals .quiet {
+  padding-inline: 0;
+}
+
+/* O caminho entre os formulários da mesma área, como ordenha e coleta. */
+.work-forms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.work-forms a {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.375rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  color: var(--green);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.work-forms a[aria-current="page"] {
+  border-color: var(--green);
+  background: #e0ecdd;
+}
+
+/* Anotar um lançamento: a quantidade vem primeiro e em número grande. */
+.work .caps {
+  font:
+    700 1rem / 1.5 "Noto Sans Display",
+    sans-serif;
+}
+
+.work > div {
+  margin-bottom: 1.5rem;
+}
+
+.work > div > .rule,
+.work > div > .notice {
+  margin-top: 0.75rem;
+}
+
+.work form,
+.work-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.work form {
+  max-width: 40rem;
+}
+
+.work-quantity input {
+  min-height: 4rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+/* Ao anotar, o número é o maior texto da tela, como no desenho. */
+.work .work-quantity input {
+  min-height: 5rem;
+  font-size: 2.25rem;
+}
+
+.work-quantity .line span {
+  position: absolute;
+  inset: 0 1rem 0 auto;
+  display: flex;
+  align-items: center;
+  color: var(--soft);
+  pointer-events: none;
+}
+
+/* Letra muito ampliada em tela estreita: “Lançamentos” cabe inteiro no título. */
+@container page (width < 18rem) {
+  .entries h1 {
+    font-size: min(1.375rem, calc((100cqi - 2rem) / 7));
+  }
+  .work-quantity .line span {
+    position: static;
+  }
+  .work .work-quantity input {
+    font-size: 1.5rem;
+  }
+  .entry-line .step,
+  .records span.step {
+    align-items: flex-start;
+  }
+  .arrivals .quiet .icon {
+    display: none;
+  }
+}
+
+/* O título ao lado dos campos, como nos lotes. */
+@container page (width >= 60rem) {
+  .work {
+    display: grid;
+    grid-template-columns: minmax(0, 24rem) minmax(0, 40rem);
+    grid-template-rows: auto 1fr;
+    column-gap: 4rem;
+    align-items: start;
+  }
+  .work form {
+    grid-column: 2;
+  }
+}

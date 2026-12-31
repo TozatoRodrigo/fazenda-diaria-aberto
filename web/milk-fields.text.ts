@@ -1,0 +1,40 @@
+import { texts } from "./language.js";
+
+export const words = texts(
+  {
+    shifts: { morning: "Manhã", afternoon: "Tarde", night: "Noite" },
+    wholeDay: "Total do dia",
+    byShift: "Por turno",
+    noQuantity: "Informe quantos litros foram tirados.",
+    noShift: "Escolha o turno da ordenha.",
+    noDay: "Informe o dia da ordenha.",
+    how: "Como mediu?",
+    shift: "Turno",
+    target: "Destino",
+    day: "Dia da ordenha",
+  },
+  {
+    shifts: { morning: "Morning", afternoon: "Afternoon", night: "Night" },
+    wholeDay: "Total for the day",
+    byShift: "By shift",
+    noQuantity: "Enter how many liters were milked.",
+    noShift: "Choose the milking shift.",
+    noDay: "Enter the milking date.",
+    how: "How did you measure it?",
+    shift: "Shift",
+    target: "Destination",
+    day: "Milking date",
+  },
+  {
+    shifts: { morning: "Mañana", afternoon: "Tarde", night: "Noche" },
+    wholeDay: "Total del día",
+    byShift: "Por turno",
+    noQuantity: "Ingrese cuántos litros se ordeñaron.",
+    noShift: "Elija el turno del ordeño.",
+    noDay: "Ingrese la fecha del ordeño.",
+    how: "¿Cómo midió?",
+    shift: "Turno",
+    target: "Destino",
+    day: "Fecha del ordeño",
+  },
+);

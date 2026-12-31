@@ -1,0 +1,318 @@
+/* Gastos: os blocos da consulta, as barras, a tabela e as linhas. O filtro ao lado é o de Preços. */
+.finance-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.finance-head [aria-pressed="true"] {
+  border-color: var(--green);
+  background: var(--mint);
+}
+
+.finance-bars,
+.finance-categories,
+.finance-lines {
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.finance-bars li,
+.finance-categories li,
+.finance-lines li {
+  border-bottom: 1px solid var(--line);
+}
+
+/* A linha inteira responde ao toque. A escolhida tem também o desenho de confirmado. */
+.finance-bars button,
+.finance-categories button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.375rem 1rem;
+  width: 100%;
+  padding: 0.75rem 0.5rem;
+  border: 0;
+  border-radius: 0;
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+}
+
+.finance-bars [aria-pressed="true"],
+.finance-categories [aria-pressed="true"] {
+  background: var(--mint);
+}
+
+.finance-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.finance-categories .literal {
+  min-width: 0;
+}
+
+.finance-bars .scale {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 0.75rem;
+}
+
+.finance table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.125rem;
+}
+
+.finance :is(th, td) {
+  padding: 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.finance tbody th {
+  font-weight: 400;
+}
+
+.finance :is(td, th[scope="col"]:last-child) {
+  text-align: right;
+}
+
+.finance :is(td, tfoot th) {
+  font-weight: 700;
+}
+
+.finance-sums {
+  display: grid;
+  gap: 1.25rem 2rem;
+  align-items: start;
+  margin: 0;
+}
+
+.finance-sums dt {
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.finance-sums dd {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.finance-sums .muted {
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+/* Ao lado do que abre o lançamento cabe outra ação da mesma linha. */
+.finance-lines li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.finance-lines li > * {
+  display: grid;
+  flex: 1 1 14rem;
+  grid-template-columns: minmax(0, 1fr) auto 1.5rem;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+  padding: 0.875rem 0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.finance-lines a:hover {
+  background: var(--mint);
+}
+
+.finance-lines p {
+  grid-column: 1 / -1;
+}
+
+.finance-lines .icon {
+  color: var(--green);
+}
+
+.finance-line {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+/* A conferência do gasto */
+.expense-parts,
+.expense-shares,
+.expense-dues,
+.expense-dues li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.expense-parts legend {
+  margin-bottom: 0.5rem;
+}
+
+.expense-dues ol {
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.expense-dues li {
+  align-items: end;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.expense-dues button {
+  justify-self: start;
+}
+
+/* O gasto depois da conferência, ao lado do que a equipe anotou */
+.expense-plan,
+.expense-sides,
+.expense-plan ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem 2rem;
+}
+
+.expense-plan > .link {
+  justify-self: start;
+}
+
+.expense-plan h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.expense-plan dl {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+  padding-block: 0.75rem;
+}
+
+.expense-plan dd {
+  font-size: 1.125rem;
+}
+
+.expense-plan ul {
+  list-style: none;
+}
+
+.expense-plan summary {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: fit-content;
+  min-height: 3rem;
+  padding-right: 0.5rem;
+  color: var(--green);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.expense-plan summary::-webkit-details-marker {
+  display: none;
+}
+
+.expense-plan [open] summary .icon {
+  transform: rotate(90deg);
+}
+
+@container page (width >= 24rem) {
+  .expense-shares,
+  .expense-dues li {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@container page (width >= 46rem) {
+  .finance-bars button {
+    grid-template-columns: 7rem minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .finance-bars .scale {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .finance-bars strong {
+    min-width: 7rem;
+    text-align: right;
+  }
+  .finance-sums,
+  .expense-sides {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+}
+
+/* No celular pequeno, o valor grande desce para a linha dele e o texto guarda largura para se ler. */
+@container page (18rem <= width < 24rem) {
+  .finance-lines :has(> .finance-line) {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding-right: 2.75rem;
+  }
+  .finance-lines .finance-line {
+    flex: 1 1 8.75rem;
+  }
+  .finance-line ~ .icon {
+    position: absolute;
+    top: calc(50% - 0.75rem);
+    right: 0.5rem;
+  }
+}
+
+/* Com a letra muito ampliada, o valor desce para a linha dele e nenhuma palavra se parte. */
+@container page (width < 18rem) {
+  .finance > header .quiet {
+    padding-inline: 0;
+  }
+  .finance-bars button,
+  .finance-categories button {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+  .finance table {
+    font-size: max(0.75rem, 16px);
+  }
+  .finance :is(th, td) {
+    padding-inline: 0;
+  }
+  /* O valor nunca se parte: a coluna dele fica com a largura do número inteiro. */
+  .finance td {
+    overflow-wrap: break-word;
+  }
+  .finance-sums dd {
+    font-size: 1rem;
+  }
+  .finance-lines li > * {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+  .finance-lines :is(a, button) .icon,
+  .finance > header .icon {
+    display: none;
+  }
+  /* “La administración completó” */
+  .expense-sides:lang(es) h3 {
+    font-size: 1.0625rem;
+  }
+  /* “Add an installment” */
+  .expense-dues > button:lang(en) .icon {
+    display: none;
+  }
+}

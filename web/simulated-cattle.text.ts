@@ -1,0 +1,130 @@
+import { texts } from "./language.js";
+
+export const words = texts(
+  {
+    lack: {
+      weighing: "O lote ainda não tem pesagem conferida.",
+      live: "O lote só tem carcaça pesada, e falta o peso vivo.",
+      heads: "Não se sabe quantas cabeças entraram na pesagem.",
+      others: (weighed: string, asked: string) =>
+        `O peso é de ${weighed}, e a conta é para ${asked}.`,
+      carcass: (weighed: string, asked: string) =>
+        `O peso é de ${weighed}, e a conta é para ${asked}. Carcaça só vale para os animais pesados.`,
+      yield: "Falta o rendimento de carcaça. Ajuste a simulação e escreva a porcentagem.",
+      eligible: "Falta informar quantas cabeças podem ser vendidas.",
+    },
+    enterHeads: "Informar cabeças para vender",
+    weigh: "Anote a pesagem e confira em Pendências.",
+    weighAgain: "Anote outra pesagem e confira em Pendências.",
+    toWeigh: "Anotar pesagem",
+    weighedWith: (day: string, heads: string) => `${day}, com ${heads}`,
+    weighing: (weight: string) => `Pesagem: ${weight}`,
+    noWeighing: "Ainda sem pesagem conferida. Só a oferta por cabeça fecha a conta.",
+    sample: "Média de uma amostra, não do lote inteiro",
+    average: "Estimado pela média do lote",
+    used: "Pesagem usada",
+    guess: (day: string) => `Nas contas por kg vivo e por arroba, com a pesagem de ${day}.`,
+    noYield: "A carcaça já foi pesada. Nenhum rendimento entra na conta.",
+    yield: (rate: string) => `Rendimento de carcaça: ${rate}, só nas contas por arroba.`,
+    carcassOf: (weight: string) => `Carcaça estimada: ${weight}`,
+    quantity: {
+      label: "Quantas cabeças",
+      wrong: "Escreva um número inteiro de cabeças, maior que zero, como 12.",
+    },
+    reserved: "reservadas",
+    free: "livres",
+    reference:
+      "É só o preço vezes as cabeças ou o peso delas. Não é uma oferta e ainda não tem descontos.",
+    ready: "para vender",
+    unknown: "Falta informar quantas cabeças deste lote podem ser vendidas.",
+    short: "Não há tantas cabeças para vender",
+    changed: "O lote mudou",
+    nothing: "Nenhuma cabeça para vender agora",
+    nothingWhy: "Veja no lote quantas estão livres e quantas são aptas para venda.",
+  },
+  {
+    lack: {
+      weighing: "The lot has no reviewed weighing yet.",
+      live: "The lot only has carcass weight, and the live weight is missing.",
+      heads: "It is not known how many head were weighed.",
+      others: (weighed, asked) =>
+        `The weight is of ${weighed}, and the calculation is for ${asked}.`,
+      carcass: (weighed, asked) =>
+        `The weight is of ${weighed}, and the calculation is for ${asked}. Carcass weight is only valid for the animals that were weighed.`,
+      yield: "The dressing percentage is missing. Adjust the simulation and enter the percentage.",
+      eligible: "You still need to enter how many head can be sold.",
+    },
+    enterHeads: "Enter head to sell",
+    weigh: "Record the weighing and check it in Pending items.",
+    weighAgain: "Record another weighing and check it in Pending items.",
+    toWeigh: "Record weighing",
+    weighedWith: (day, heads) => `${day}, with ${heads}`,
+    weighing: (weight) => `Weighing: ${weight}`,
+    noWeighing: "No reviewed weighing yet. Only an offer per head completes the calculation.",
+    sample: "Average of a sample, not of the whole lot",
+    average: "Estimated from the lot average",
+    used: "Weighing used",
+    guess: (day) =>
+      `In the calculations per live kg and per arroba (15\u00a0kg), with the weighing of ${day}.`,
+    noYield:
+      "The carcass has already been weighed. No dressing percentage is used in the calculation.",
+    yield: (rate) =>
+      `Dressing percentage: ${rate}, only in the calculations per arroba (15\u00a0kg).`,
+    carcassOf: (weight) => `Estimated carcass: ${weight}`,
+    quantity: {
+      label: "How many head",
+      wrong: "Enter a whole number of head, more than zero, such as 12.",
+    },
+    reserved: "reserved",
+    free: "available",
+    reference:
+      "It is only the price times the head or their weight. It is not an offer and has no deductions yet.",
+    ready: "to sell",
+    unknown: "You still need to enter how many head of this lot can be sold.",
+    short: "There are not that many head to sell",
+    changed: "The lot changed",
+    nothing: "No head to sell right now",
+    nothingWhy: "See in the lot how many are available and how many are ready for sale.",
+  },
+  {
+    lack: {
+      weighing: "El lote aún no tiene un pesaje revisado.",
+      live: "El lote solo tiene la canal pesada, y falta el peso vivo.",
+      heads: "No se sabe cuántas cabezas entraron en el pesaje.",
+      others: (weighed, asked) => `El peso es de ${weighed}, y el cálculo es para ${asked}.`,
+      carcass: (weighed, asked) =>
+        `El peso es de ${weighed}, y el cálculo es para ${asked}. La canal solo vale para los animales pesados.`,
+      yield: "Falta el rendimiento en canal. Ajuste la simulación y escriba el porcentaje.",
+      eligible: "Falta ingresar cuántas cabezas se pueden vender.",
+    },
+    enterHeads: "Ingresar cabezas para vender",
+    weigh: "Anote el pesaje y revíselo en Pendientes.",
+    weighAgain: "Anote otro pesaje y revíselo en Pendientes.",
+    toWeigh: "Anotar pesaje",
+    weighedWith: (day, heads) => `${day}, con ${heads}`,
+    weighing: (weight) => `Pesaje: ${weight}`,
+    noWeighing: "Aún sin pesaje revisado. Solo una oferta por cabeza completa el cálculo.",
+    sample: "Promedio de una muestra, no de todo el lote",
+    average: "Estimado con el promedio del lote",
+    used: "Pesaje usado",
+    guess: (day) =>
+      `En los cálculos por kg vivo y por arroba (15\u00a0kg), con el pesaje del ${day}.`,
+    noYield: "La canal ya se pesó. Ningún rendimiento entra en el cálculo.",
+    yield: (rate) => `Rendimiento en canal: ${rate}, solo en los cálculos por arroba (15\u00a0kg).`,
+    carcassOf: (weight) => `Canal estimada: ${weight}`,
+    quantity: {
+      label: "Cuántas cabezas",
+      wrong: "Escriba un número entero de cabezas, más que cero, como 12.",
+    },
+    reserved: "reservadas",
+    free: "libres",
+    reference:
+      "Es solo el precio por las cabezas o por su peso. No es una oferta y aún no tiene descuentos.",
+    ready: "para vender",
+    unknown: "Falta ingresar cuántas cabezas de este lote se pueden vender.",
+    short: "No hay tantas cabezas para vender",
+    changed: "El lote cambió",
+    nothing: "Ninguna cabeza para vender ahora",
+    nothingWhy: "Vea en el lote cuántas están libres y cuántas son aptas para la venta.",
+  },
+);

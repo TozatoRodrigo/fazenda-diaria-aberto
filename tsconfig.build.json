@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist/server",
+    "noEmitOnError": true
+  },
+  "include": ["infra", "api", "contrato"],
+  "exclude": ["**/*.test.*"]
+}

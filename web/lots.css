@@ -1,0 +1,343 @@
+/* Lotes: a lista, um lote, abrir um lote e informar o saldo. */
+.lots h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+/* O nome do lote é o título à vista. O da tela continua para o leitor de tela. */
+.sheet h1 {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lots .callout,
+.lots-top + .notice,
+.sheet > .notice,
+.sheet [role="status"] .notice {
+  margin-bottom: 1.5rem;
+}
+
+.lots [role="status"] .notice {
+  color: var(--ink);
+}
+
+/* Lista */
+.lots-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.lots-top [role="status"] {
+  flex: 1 1 10rem;
+}
+
+.lots-top .primary {
+  flex: 1 1 100%;
+}
+
+.lot-list,
+.lot-history ol {
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.lot-list li,
+.lot-history li {
+  border-bottom: 1px solid var(--line);
+}
+
+.lot-list a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.875rem 0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.lot-list a:hover {
+  background: var(--mint);
+}
+
+.lot-list img {
+  flex: none;
+  align-self: start;
+  width: 3rem;
+  height: 3rem;
+}
+
+.lot-list .icon {
+  color: var(--green);
+}
+
+.lot-facts {
+  display: grid;
+  flex: 1;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.lot-facts > span > * {
+  display: block;
+}
+
+.lot-facts > .late {
+  font-weight: 700;
+}
+
+.lot-facts > span > strong {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.lot-more {
+  width: 100%;
+  margin-top: 1.25rem;
+}
+
+/* Um lote */
+.lot-name {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.lot-name > div {
+  min-width: 0;
+}
+
+.lot-name img {
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+}
+
+.lot-name h2 {
+  font:
+    700 1.625rem / 1.25 "Noto Serif",
+    serif;
+}
+
+.lot-side {
+  display: grid;
+  gap: 2rem;
+}
+
+.lot-side section > .link {
+  display: flex;
+  width: fit-content;
+}
+
+.lot-stock > p + p {
+  margin-top: 0.25rem;
+}
+
+.lot-stock h3.late {
+  font-size: 1.375rem;
+}
+
+.lot-stock .button {
+  width: 100%;
+  margin-top: 1.25rem;
+}
+
+/* Um número comprido passa para a linha de baixo inteiro. */
+.lot-stock dl {
+  align-items: start;
+  gap: 1rem 0.75rem;
+}
+
+.lot-stock div {
+  flex: 1 1 5.25rem;
+}
+
+.lot-stock dd span {
+  display: block;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.lot-stock dd .lot-number {
+  font-size: max(1rem, min(1.75rem, 8cqi));
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lots .lot-details {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.lot-details > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.lot-details dd {
+  font-size: 1.125rem;
+}
+
+.lot-history li {
+  padding-block: 0.875rem;
+}
+
+/* Abrir lote e informar saldo */
+.lot-intro {
+  margin-bottom: 1.5rem;
+}
+
+.lot-intro > p:not(:empty) {
+  margin-top: 0.75rem;
+}
+
+.lot-intro .lot-name {
+  margin-block: 1rem 0;
+}
+
+.lot-form form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 40rem;
+}
+
+.lot-extras {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.lot-extras legend {
+  float: left;
+  width: 100%;
+  font-size: 1.125rem;
+}
+
+.lot-extras > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+/* Nomes comuns, como "Conilon em processamento", cabem ao lado do desenho sem partir. */
+@container page (width < 22rem) {
+  .lot-name h2 {
+    font-size: 1.375rem;
+  }
+}
+
+/* Letra muito ampliada em tela estreita: nenhuma palavra se parte. */
+@container page (width < 18rem) {
+  /* “Processamento:” em negrito cabe inteiro na linha. */
+  .lot-history .strong {
+    font-size: 1rem;
+  }
+  /* “Registrando…” cabe inteiro no botão. */
+  .lot-form .primary {
+    font-size: 1.0625rem;
+  }
+  .lot-list img,
+  .lot-list .icon,
+  .lots-top .icon {
+    display: none;
+  }
+  .lot-list a {
+    padding-inline: 0;
+  }
+  .lot-name {
+    flex-wrap: wrap;
+  }
+  /* “beneficiado”, comum no nome de um lote, cabe inteiro. */
+  .lot-name h2 {
+    font-size: 1.25rem;
+  }
+  .lot-facts > span > strong {
+    font-size: 1rem;
+  }
+  .lot-stock dd .lot-number {
+    white-space: normal;
+  }
+}
+
+@container page (width < 46rem) {
+  /* A barra de cima já diz onde a pessoa está. No dia, só o título diz qual é o dia. */
+  :not(.day-sheet) > .lots-top h1 {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@container page (width >= 46rem) {
+  .lots-top h1 {
+    flex: 1 1 auto;
+  }
+  /* Sem lote nenhum não há botão ao lado do título. */
+  .lots-top h1:not(:has(+ .primary)) {
+    flex-basis: 100%;
+  }
+  .lots-top .primary {
+    flex: none;
+  }
+  .lots-top [role="status"] {
+    flex: 1 1 calc(100% - 12rem);
+  }
+  .lot-name img {
+    width: 5rem;
+    height: 5rem;
+  }
+  .lot-name h2 {
+    font-size: 2.25rem;
+  }
+  .lot-stock .button,
+  .lot-more {
+    width: auto;
+  }
+  /* No gado há dois botões na mesma linha. */
+  .lot-stock .button {
+    margin-right: 0.75rem;
+  }
+  .lot-extras > div {
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+  }
+}
+
+/* Cada dado do lote em uma coluna, para comparar as linhas de cima a baixo. */
+@container page (width >= 60rem) {
+  .lot-facts {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr);
+    gap: 2rem;
+    align-items: center;
+  }
+  .lot-form {
+    display: grid;
+    grid-template-columns: minmax(0, 24rem) minmax(0, 40rem);
+    grid-template-rows: auto 1fr;
+    column-gap: 4rem;
+    align-items: start;
+  }
+  .lot-form > :not(.lot-intro) {
+    grid-column: 2;
+  }
+}

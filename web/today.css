@@ -1,0 +1,326 @@
+/* Hoje da gestão: o que pede ação, as contas, os custos, o leite e, ao lado, a venda e a última nota. */
+.today {
+  container: today / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  width: 100%;
+  padding-block: 0.75rem;
+}
+
+/* Falta a lista do que resolver. O que ela empurraria só aparece depois dela, sem perder o que a
+   pessoa já escreveu. */
+.today-blocks.opening > :not(.today-pending) {
+  display: none;
+}
+
+.today-blocks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 2rem;
+}
+
+.today-blocks > *,
+.today-sale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.today-blocks > section {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+:is(.today, .today-sale) .link {
+  justify-self: start;
+}
+
+.today-alert {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
+  background: var(--green);
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.today-alert:hover {
+  background: var(--deep);
+}
+
+.today-alert > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.today-alert strong {
+  display: block;
+  font-size: 1.3125rem;
+  line-height: 1.3;
+}
+
+.today-clear,
+.today-since {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+.today-clear .icon {
+  color: var(--green);
+}
+
+/* Duas contas diferentes, lado a lado. Um valor comprido desce para a linha dele. */
+.today-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.today-accounts a {
+  display: grid;
+  flex: 1 1 8rem;
+  align-content: start;
+  padding: 0.5rem 0 0.25rem 0.75rem;
+  border-left: 0.1875rem solid var(--green);
+  color: inherit;
+  text-decoration: none;
+}
+
+.today-accounts strong,
+.today-sale :where(p:not(.consulted)) strong {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.today-accounts .link {
+  text-decoration: underline;
+}
+
+.today-since {
+  align-items: end;
+}
+
+.today-since .field {
+  flex: 0 1 13rem;
+  min-width: 0;
+}
+
+.today-bars {
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.today-bars li {
+  border-bottom: 1px solid var(--line);
+}
+
+/* A linha inteira responde ao toque. A última aberta tem fundo e o desenho de confirmado. */
+.today-bars a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.375rem 1rem;
+  min-height: 3rem;
+  padding: 0.75rem 0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.today-bars [aria-current="true"],
+.today tr:has([aria-current="true"]) {
+  background: var(--mint);
+}
+
+.today-bars strong,
+.today-bars .muted {
+  text-align: right;
+}
+
+/* A mesma largura em toda linha, seja qual for o valor. Só assim uma barra se compara com a outra. */
+.today-bars .scale {
+  grid-area: 2 / 1 / auto / -1;
+  height: 0.75rem;
+  margin-right: 6.5rem;
+}
+
+.today-bars .muted {
+  grid-area: 2 / 2;
+}
+
+.today table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.today :is(th, td) {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.today :is(th, td):first-child {
+  text-align: left;
+}
+
+.today tbody th {
+  padding-block: 0;
+}
+
+.today tbody th a {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  color: var(--green);
+}
+
+.today td {
+  font-weight: 700;
+}
+
+.today-accounts a:hover,
+.today-bars a:hover {
+  background: var(--mint);
+}
+
+.milk-line svg {
+  display: block;
+  width: 100%;
+  height: 8rem;
+}
+
+.milk-line path {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 0.1875rem;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.milk-line .milk-floor {
+  stroke: var(--line);
+  stroke-width: 1px;
+}
+
+/* Um traço sem comprimento com a ponta redonda. O ponto não estica com o desenho. */
+.milk-line .milk-dot {
+  stroke-width: 0.5rem;
+  stroke-linecap: round;
+}
+
+.milk-zeros {
+  position: relative;
+  height: 1.5rem;
+  font-weight: 700;
+}
+
+.milk-zeros span {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.milk-ends {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  color: var(--soft);
+}
+
+.today-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  align-content: start;
+}
+
+.today-side > * + * {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.today-sale p {
+  display: grid;
+}
+
+@container today (width >= 32rem) {
+  .today-blocks {
+    grid-template-columns: minmax(min-content, 1fr) minmax(0, 2fr);
+  }
+  .today-blocks > :not(.today-money, .today-costs) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Com a letra muito ampliada, cada dado fica na linha dele. A lista dos dias toma o lugar da linha. */
+@container page (width < 18rem) {
+  .today-alert .icon,
+  .today-bars .icon,
+  .today-clear .icon,
+  .milk-line {
+    display: none;
+  }
+  .today-alert {
+    padding: 0.5rem;
+  }
+  .today-alert strong,
+  .today-accounts strong,
+  .today-sale :where(p:not(.consulted)) strong {
+    font-size: 1.125rem;
+  }
+  .today-bars a {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+  .today-bars :is(strong, .scale, .muted) {
+    grid-area: auto;
+    margin-right: 0;
+    text-align: left;
+  }
+  .today .quiet {
+    padding-inline: 0;
+  }
+  /* O espaço de dentro é o dos avisos das outras telas: aqui a conta delas daria quase nada. */
+  .today .notice {
+    padding-inline: 0.25rem;
+  }
+  /* Ligado, “Tabela” ganha borda, e a palavra não encosta nela. */
+  .today .finance-head .quiet {
+    padding-inline: 0.5rem;
+  }
+  .today :is(table, tbody, tr, th, td) {
+    display: block;
+  }
+  .today thead {
+    display: none;
+  }
+  .today tr {
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .today :is(th, td) {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  /* O fundo da atividade aberta passa um pouco dos lados, para o texto não ficar na beira dele. */
+  .today-bars [aria-current="true"],
+  .today tr:has([aria-current="true"]) {
+    box-shadow:
+      -0.25rem 0 var(--mint),
+      0.25rem 0 var(--mint);
+  }
+  .milk ol.unseen {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+    list-style: none;
+  }
+}

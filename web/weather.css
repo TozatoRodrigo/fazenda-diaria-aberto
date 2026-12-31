@@ -1,0 +1,299 @@
+/* Tempo. O azul claro separa o que vem do céu do que a fazenda escreveu. */
+
+/* Faixa em Hoje */
+.glance {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding: 0.75rem;
+  border-radius: 0.875rem;
+  background: #e4f2f0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.glance .icon {
+  color: var(--green);
+}
+
+/* O modelo invisível e o texto dividem o mesmo lugar. A altura não muda quando a previsão chega. */
+.lines {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+.lines > * {
+  grid-area: 1 / 1;
+}
+
+.brief,
+.brief span,
+.brief strong {
+  display: block;
+}
+
+.brief strong {
+  font-size: 1.3125rem;
+  line-height: 1.3;
+}
+
+.glance .strongly {
+  font-weight: 700;
+}
+
+/* Sem previsão para mostrar, sobra só o caminho para a tela. */
+.plain {
+  background: none;
+  color: var(--green);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Tela */
+.weather > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  margin-bottom: 1rem;
+}
+
+.weather > header .quiet {
+  margin-left: auto;
+}
+
+/* A espera fica na linha de baixo. Quando ela muda, o botão continua no lugar. */
+.weather > header [role="status"] {
+  order: 1;
+  flex-basis: 100%;
+}
+
+.region {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+.next-day {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  justify-items: start;
+  padding: 1.25rem;
+  border-radius: 0.875rem;
+  background: #e4f2f0;
+}
+
+.next-day h2 {
+  font-size: 1.125rem;
+}
+
+.total {
+  font-size: 1.25rem;
+}
+
+.total strong {
+  margin-right: 0.25rem;
+  font:
+    700 3.25rem / 1.1 "Noto Serif",
+    serif;
+}
+
+.unknown {
+  font:
+    700 1.75rem / 1.2 "Noto Serif",
+    serif;
+}
+
+.sample {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.875rem 0.25rem 0.5rem;
+  border: 0.0625rem solid var(--green);
+  border-radius: 2rem;
+  color: var(--green);
+  font-weight: 700;
+}
+
+.next-day .step {
+  margin-top: 0.5rem;
+}
+
+.days h3 {
+  margin: 1.25rem 0 0.375rem;
+}
+
+.days ul {
+  list-style: none;
+}
+
+.days li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.75rem;
+  padding-block: 0.625rem;
+  border-top: 1px solid var(--line);
+}
+
+/* A barra só repete o número escrito ao lado dela. */
+.scale {
+  overflow: hidden;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: #dfe9e0;
+}
+
+.scale span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+
+.rain {
+  min-width: 4rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.air {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0 1.25rem;
+  color: var(--soft);
+}
+
+.origins {
+  display: grid;
+  gap: 1.75rem 2.5rem;
+  align-content: start;
+}
+
+.origins h2 {
+  font-size: 1.25rem;
+}
+
+.source dl {
+  display: grid;
+  gap: 0;
+  margin-block: 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.source dl > div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 1rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.source dd {
+  font-size: 1rem;
+}
+
+/* Mesmo o total comprido cabe com a unidade no celular de 320 px. */
+@container page (width < 24rem) {
+  .total strong {
+    font-size: min(2.5rem, 12cqi);
+  }
+}
+
+/* Letra muito ampliada em tela estreita: um dado por linha, sem a barra. */
+@container page (width < 18rem) {
+  .glance {
+    padding: 0.5rem;
+  }
+  .glance .icon,
+  .sample .icon,
+  .scale {
+    display: none;
+  }
+  .weather > header .quiet {
+    margin-left: 0;
+    padding-inline: 0;
+  }
+  .next-day {
+    padding: 0.75rem 0.5rem;
+  }
+  .next-day h2,
+  .days h2,
+  .origins h2 {
+    font-size: 1.125rem;
+  }
+  .unknown,
+  .brief strong,
+  .weather .late .strong {
+    font-size: 1rem;
+  }
+  .days li,
+  .source dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rain {
+    text-align: left;
+  }
+  /* “Pronóstico desactualizado” */
+  .weather .late:lang(es) .strong {
+    font-size: min(1rem, calc((100cqi - 3rem) / 7.3));
+  }
+}
+
+@container page (width >= 46rem) {
+  .brief {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2rem;
+  }
+  .glance {
+    padding: 0.875rem 1.25rem;
+  }
+  .weather > header [role="status"] {
+    order: 0;
+    flex-basis: auto;
+  }
+  .origins {
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  }
+}
+
+/* Uma linha por bloco onde a lista tem largura. */
+@container page (46rem <= width < 60rem) or (width >= 80rem) {
+  .days li {
+    grid-template-columns: 7rem minmax(3rem, 1fr) 7.5rem minmax(0, 1.5fr);
+    min-height: 3rem;
+  }
+  .air {
+    grid-column: auto;
+  }
+  .air > :first-child {
+    min-width: 4rem;
+  }
+}
+
+@container page (width >= 60rem) {
+  .region:not(.bare) {
+    grid-template-columns: 24rem minmax(0, 1fr);
+    /* O que sobra da lista por hora fica na última linha, e não dentro do cartão azul. */
+    grid-template-rows: auto 1fr;
+    gap: 2rem 4rem;
+  }
+  .region:not(.bare):has(> .notice) {
+    grid-template-rows: auto auto 1fr;
+  }
+  .region > .notice {
+    grid-column: 1 / -1;
+  }
+  .region .days {
+    grid-row: span 2;
+    grid-column: 2;
+  }
+}

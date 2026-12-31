@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56">
+  <title>Bloco de notas com lápis</title>
+  <rect x="4.5" y="8.5" width="41" height="43.5" rx="6" fill="#8cc07f" stroke="#074638" stroke-width="2.5"/>
+  <path d="M10.5 8.5h29a6 6 0 0 1 6 6V42a6 6 0 0 1-6 6h-29a6 6 0 0 1-6-6V14.5a6 6 0 0 1 6-6z" fill="#fffdf6" stroke="#074638" stroke-width="2.5"/>
+  <path d="M13 4.5v7M21 4.5v7M29 4.5v7M37 4.5v7" stroke="#074638" stroke-width="3" stroke-linecap="round"/>
+  <path d="M12.5 20.5h20M12.5 27.5h14M12.5 34.5h8.5" stroke="#074638" stroke-width="2.5" stroke-linecap="round"/>
+  <g transform="rotate(-48 22.5 43)" stroke="#6b3a12" stroke-width="2" stroke-linejoin="round">
+    <path d="M22.5 43l8.5-5v10z" fill="#ffe3b3"/>
+    <path d="M31 38h19.5v10H31z" fill="#f7a93b"/>
+    <path d="M50.5 38H54a2.5 2.5 0 0 1 2.5 2.5v5A2.5 2.5 0 0 1 54 48h-3.5z" fill="#ef7b5a"/>
+    <path d="M22.5 43l3-1.8v3.6z" fill="#6b3a12"/>
+  </g>
+</svg>

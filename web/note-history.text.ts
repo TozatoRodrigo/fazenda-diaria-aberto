@@ -1,0 +1,40 @@
+import { texts } from "./language.js";
+
+export const words = texts(
+  {
+    title: "Histórico",
+    loading: "Buscando o histórico…",
+    failed: "Não foi possível abrir o histórico",
+    untouched: "Não houve correção. Este é o texto original.",
+    version: (version: string) => `Versão ${version}`,
+    original: (version: string) => `Versão ${version} · original`,
+    current: (version: string) => `Versão ${version} · atual`,
+    writtenBy: (alias: string) => `Escrita por ${alias}`,
+    correctedBy: (alias: string) => `Corrigida por ${alias}`,
+    because: (reason: string) => `Motivo: ${reason.toLowerCase()}`,
+  },
+  {
+    title: "History",
+    loading: "Loading the history…",
+    failed: "Could not open the history",
+    untouched: "There were no corrections. This is the original text.",
+    version: (version) => `Version ${version}`,
+    original: (version) => `Version ${version} · original`,
+    current: (version) => `Version ${version} · current`,
+    writtenBy: (alias) => `Written by ${alias}`,
+    correctedBy: (alias) => `Corrected by ${alias}`,
+    because: (reason) => `Reason: ${reason.toLowerCase()}`,
+  },
+  {
+    title: "Historial",
+    loading: "Buscando el historial…",
+    failed: "No se pudo abrir el historial",
+    untouched: "No hubo correcciones. Este es el texto original.",
+    version: (version) => `Versión ${version}`,
+    original: (version) => `Versión ${version} · original`,
+    current: (version) => `Versión ${version} · actual`,
+    writtenBy: (alias) => `Escrita por ${alias}`,
+    correctedBy: (alias) => `Corregida por ${alias}`,
+    because: (reason) => `Motivo: ${reason.toLowerCase()}`,
+  },
+);

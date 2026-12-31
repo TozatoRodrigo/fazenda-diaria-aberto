@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56">
+  <title>Latão de leite</title>
+  <path d="M14.5 27C8 27 6 22 8.5 18.500S15 15 18.5 17M41.5 27C48 27 50 22 47.5 18.500S41 15 37.5 17" fill="none" stroke="#074638" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M20.5 11h15v5c0 4 8 6 8 13v18a4.5 4.5 0 0 1-4.5 4.500H17a4.5 4.5 0 0 1-4.5-4.500V29c0-7 8-9 8-13z" fill="#fffdf6" stroke="#074638" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M12.5 38c5-3.5 10 3 15.5 0s10-2.5 15.5 0v9a4.5 4.5 0 0 1-4.5 4.500H17a4.5 4.5 0 0 1-4.5-4.500z" fill="#8cc07f" stroke="#074638" stroke-width="2.5" stroke-linejoin="round"/>
+  <rect x="17.5" y="4.5" width="21" height="7.5" rx="3" fill="#f7a93b" stroke="#074638" stroke-width="2.5"/>
+  <path d="M19 27.500c.5-2 1.5-3.200 3-4.200" fill="none" stroke="#074638" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

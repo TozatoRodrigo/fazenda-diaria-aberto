@@ -1,0 +1,51 @@
+/* O uso de uma compra guardada, e a ação dele embaixo da compra na lista de Gastos. */
+.finance-lines .purchase-use {
+  display: flex;
+  flex-basis: 100%;
+  min-height: 3rem;
+  padding-block: 0;
+  color: var(--green);
+  font-weight: 700;
+}
+
+.purchase dl {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.purchase dd {
+  font-size: 1.125rem;
+}
+
+.purchase [role="status"] .notice {
+  margin-bottom: 1.5rem;
+  color: var(--ink);
+}
+
+/* O nome do gasto não encosta na linha dos dados, nem o texto deles na linha do formulário. */
+.purchase > section > h2 + dl {
+  margin-top: 0.5rem;
+}
+
+.purchase > section:not(.review-form) + .review-form {
+  margin-top: 1.25rem;
+}
+
+.purchase > section:not(.review-form) + .notice {
+  margin-top: 1.25rem;
+}
+
+.purchase > p[role="status"]:not(:empty) {
+  margin-bottom: 1rem;
+}
+
+/* Com a letra a 200%, um valor acima de um milhão cabe inteiro na linha. */
+@container page (width < 18rem) {
+  .purchase dd {
+    font-size: 1rem;
+  }
+  /* Em duas linhas, a ação não encosta no traço de baixo. */
+  .finance-lines .purchase-use {
+    padding-block: 0.375rem;
+  }
+}

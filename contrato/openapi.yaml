@@ -1,0 +1,4589 @@
+openapi: 3.1.0
+info:
+  title: Fazenda Diária
+  version: 0.1.0
+  description: |-
+    Contrato do piloto privado. Somente GET /health é executável em F2. As demais operações são implementadas por fatia.
+
+    Uma fazenda. Identidade, dispositivo e perfil validados no servidor a cada operação, antes de ler, contar ou devolver recibos. x-access = both permite os dois perfis, com escopo por autoria para a equipe. manager exige gestão conectada e segundo fator. Em public não há sessão prévia.
+
+    Mesma origem. Exigir Host esperado, rejeitar Origin diferente ou literal null com 403 inclusive no OPTIONS, sem Access-Control-Allow-Origin. Respostas da API em JSON com nosniff e no-store. Limite de 65536 bytes. Não registrar corpos, termos, chaves, cookies ou parâmetros.
+
+    Pedidos de escrita usam Idempotency-Key UUID v4 por autor. Mesma operação e conteúdo retornam 200 com o recibo original. Mudança da intenção com a chave anterior ou versão vencida retorna 409. Criar, aplicar efeitos e registrar recibo na mesma transação.
+
+    Datas civis em America/Sao_Paulo, instantes de saída em UTC. Paginar em ordem decrescente por data e ID com cursor opaco, padrão de 20 até 50 itens. Não usar GET com texto pesquisado. Nenhum dado financeiro consolidado no perfil field.
+security:
+  - session: []
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Verificar aplicação e PostgreSQL.
+      x-access: public
+      security: []
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HealthUp'}
+        '403': {$ref: '#/components/responses/Error'}
+        '503':
+          description: Banco indisponível, HTTP ativo.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HealthDown'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/session:
+    post:
+      operationId: signIn
+      summary: Abrir sessão individual por credenciais, com dois fatores na gestão.
+      x-access: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Access'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+    get:
+      operationId: currentSession
+      summary: Revalidar sessão e aparelho antes de transmitir a fila.
+      description: O pedido não leva conteúdo. A fila só pode sair depois do 200 com a mesma pessoa e o mesmo
+        aparelho do item. Sessão vencida, acesso ou aparelho revogado respondem 401, sem distinção.
+      x-access: both
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/session/logout:
+    post:
+      operationId: signOut
+      summary: Encerrar a sessão e bloquear abas.
+      x-access: both
+      security:
+        - session: []
+          csrf: []
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [signedOut]
+                properties:
+                  signedOut:
+                    type: boolean
+                    enum:
+                      - true
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/session/language:
+    post:
+      operationId: chooseLanguage
+      summary: Guardar o idioma da própria conta.
+      description: A pessoa vem da sessão, nunca do corpo. Muda só o idioma dela. Não encerra sessões, não muda
+        função nem access_version, e não entra no registro de controle nem no de acesso. Repetir dá o mesmo
+        resultado. Com duas trocas, vale a última que chegar.
+      x-access: both
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [language]
+              properties:
+                language: {$ref: '#/components/schemas/Language'}
+      responses:
+        '200':
+          description: Idioma guardado na conta.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [language]
+                properties:
+                  language: {$ref: '#/components/schemas/Language'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/options/search:
+    post:
+      operationId: listOptions
+      summary: Listar somente opções de apontamento.
+      x-access: both
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                cursor: {$ref: '#/components/schemas/Cursor'}
+                limit: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Options'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/notes:
+    post:
+      operationId: addNote
+      summary: Receber uma anotação sem classificação.
+      description: Confere de novo sessão, aparelho e permissão na transação que grava. Se recusar, não grava e
+        não devolve recibo. Repetir a chave com o mesmo texto e a mesma hora do fato devolve 200 com o
+        identificador, a versão e a chegada do primeiro recebimento. Texto ou hora diferentes devolvem 409.
+        Se a gestão retirou a nota, a mesma repetição devolve 410 RECORD_WITHDRAWN, sem recibo, depois de
+        conferir sessão, autoria, chave e conteúdo. Só essa resposta autoriza o aparelho a apagar o item.
+      x-access: both
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NoteInput'}
+      responses:
+        '200':
+          description: Reenvio da mesma chave e conteúdo, sem novo efeito.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '201':
+          description: Criado e confirmado.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '410': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/notes/search:
+    post:
+      operationId: searchNotes
+      summary: Buscar notas autorizadas por palavra ou dia.
+      x-access: both
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NoteSearch'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotePage'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/notes/{id}:
+    get:
+      operationId: getNote
+      summary: Ler nota do autor ou da gestão. Oculta e inexistente devolvem 404.
+      x-access: both
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Note'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/notes/{id}/history:
+    post:
+      operationId: noteHistory
+      summary: Ler revisões autorizadas de uma nota.
+      x-access: both
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                cursor: {$ref: '#/components/schemas/Cursor'}
+                limit: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NoteDetail'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/notes/{id}/corrections:
+    post:
+      operationId: correctNote
+      summary: Corrigir preservando autoria e histórico.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NoteEdit'}
+      responses:
+        '200':
+          description: Efeito confirmado, inclusive na repetição da mesma operação.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/notes/{id}/restrict:
+    post:
+      operationId: restrictNote
+      summary: Retirar a nota e as suas versões das consultas.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Restriction'}
+      responses:
+        '200':
+          description: Efeito confirmado, inclusive na repetição da mesma operação.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/entries:
+    post:
+      operationId: addEntry
+      summary: Receber lançamento para conferência.
+      description: Entra sempre como pendente, sem efeito no saldo. Destino que não existe, é de outra atividade
+        ou a pessoa não pode usar recebe a mesma resposta, 422 INVALID_DESTINATION. Dia (day) ou hora do fato
+        (occurredAt) em dia depois de hoje na fazenda, 422 FUTURE_DAY, sem lançamento. Compara por dia, pelo
+        relógio do servidor, então uma hora mais tarde hoje é aceita. Destino e quantidade em branco são aceitos.
+      x-access: both
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EntryInput'}
+      responses:
+        '200':
+          description: Reenvio da mesma chave e conteúdo, sem novo efeito.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '201':
+          description: Criado e confirmado.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/entries/search:
+    post:
+      operationId: searchEntries
+      summary: Listar registros acessíveis, incluindo devolvidos.
+      x-access: both
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EntrySearch'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EntryPage'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/entries/{id}:
+    get:
+      operationId: getEntry
+      summary: Consultar apontamento visível.
+      x-access: both
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Entry'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/entries/{id}/history:
+    post:
+      operationId: entryHistory
+      summary: Consultar o histórico do lançamento.
+      x-access: both
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                cursor: {$ref: '#/components/schemas/Cursor'}
+                limit: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RevisionPage'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/entries/{id}/resubmissions:
+    post:
+      operationId: resubmitEntry
+      summary: Reapresentar um lançamento próprio devolvido.
+      description: Só quem anotou, também quando é da gestão. Outra pessoa da gestão recebe 403, e outra da
+        equipe, 404. Versão antiga, 409. Destino e dia seguem as regras da chegada.
+      x-access: both
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Resubmission'}
+      responses:
+        '200':
+          description: Efeito confirmado, inclusive na repetição da mesma operação.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/entries/{id}/reviews:
+    post:
+      operationId: reviewEntry
+      summary: Conferir, devolver, corrigir ou reconhecer duplicidade.
+      description: A versão é conferida antes da regra. Devolver e aprovar só valem em registro pendente. Corrigir
+        vale em pendente, que já sai conferido, e em conferido. Ligar ao original vale em pendente e em conferido,
+        e desfaz o efeito que ele tinha. Fora disso, 422 INVALID_STATE. Falta de destino, de quantidade ou de
+        saldo de abertura no lote, 422 INCOMPLETE_DATA. Dia anterior ao do saldo inicial, que já contém esse
+        movimento, 422 BEFORE_OPENING. Corrigir ou ligar ao original um apontamento ligado a uma entrega, ou
+        cuja coleta tem venda ativa, 422 INVALID_STATE.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Review'}
+      responses:
+        '200':
+          description: Efeito confirmado, inclusive na repetição da mesma operação.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/days/status:
+    post:
+      operationId: dayStatus
+      summary: Obter atividades, divergências e revisão do dia.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [day]
+              properties:
+                day: {$ref: '#/components/schemas/Day'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkDay'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/days/checks:
+    post:
+      operationId: checkDay
+      summary: Conferir uma atividade ou os gastos, ou fechar o dia.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DayCommand'}
+      responses:
+        '200':
+          description: Efeito confirmado, inclusive na repetição da mesma operação.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/purchases/{id}/uses:
+    post:
+      operationId: consumePurchase
+      summary: Reconhecer custo apenas pelo valor usado.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PurchaseUse'}
+      responses:
+        '200':
+          description: Reenvio da mesma chave e conteúdo, sem novo efeito.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '201':
+          description: Criado e confirmado.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/installments/{id}/payments:
+    post:
+      operationId: recordPayment
+      summary: Registrar pagamento ou recebimento de parcela.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Payment'}
+      responses:
+        '200':
+          description: Reenvio da mesma chave e conteúdo, sem novo efeito.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '201':
+          description: Criado e confirmado.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/finance/search:
+    post:
+      operationId: findFinance
+      summary: Ver custos, vencimentos e movimentos do período.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FinanceQuery'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FinancePage'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/lots:
+    post:
+      operationId: addLot
+      summary: Abrir um lote com ou sem saldo inicial.
+      description: Nome já usado por outro lote da mesma atividade devolve 409 NAME_TAKEN, sem lote novo. Compara
+        sem espaços nas pontas e sem distinguir maiúsculas. Vários espaços seguidos contam como
+        um só. "Tanque 1" e "Tanque  1" são o mesmo nome, "Tanque1" é outro. A regra vale no banco. Abertura que não
+        cabe no lote, 422. Saldo inicial ou pesagem (weighedOn) de dia depois de hoje na fazenda, 422 FUTURE_DAY, sem lote novo.
+        Hoje é aceito nos dois. Com os dois dias no pedido, o mais recente sempre está errado, e a tela o aponta. Se
+        forem iguais, aponta os dois.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LotInput'}
+      responses:
+        '200':
+          description: Reenvio da mesma chave e conteúdo, sem novo efeito.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '201':
+          description: Criado e confirmado.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/lots/search:
+    post:
+      operationId: searchLots
+      summary: Localizar lotes e disponibilidade.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                cursor: {$ref: '#/components/schemas/Cursor'}
+                limit: {type: integer, minimum: 1, maximum: 50}
+                activity: {$ref: '#/components/schemas/Activity'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LotPage'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/lots/{id}:
+    get:
+      operationId: getLot
+      summary: Rever lote, saldo e versão.
+      x-access: manager
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Lot'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/lots/{id}/corrections:
+    post:
+      operationId: correctLot
+      summary: Completar ou corrigir praça e qualidade de um lote aberto.
+      description: Campo ausente fica como está, e nenhum volta a ficar vazio. Trocar valor preenchido pede reason.
+        Completar campo vazio, não. Não muda saldo, dia nem venda. Depois da versão, 409 VERSION_CONFLICT, vêm, nesta
+        ordem, 422 INVALID_STATE para quality fora do café ou pedido que não muda nada, 422 INCOMPLETE_DATA para troca
+        sem reason e 422 INVALID_STATE para troca com reserved maior que 0, que é venda com quantidade a entregar.
+        Sem market e sem quality, 400.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LotEdit'}
+      responses:
+        '200':
+          description: Efeito confirmado, inclusive na repetição da mesma operação.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/lots/{id}/moves:
+    post:
+      operationId: adjustStock
+      summary: Registrar abertura, elegibilidade, saída ou ajuste com controle de saldo.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StockCorrection'}
+      responses:
+        '200':
+          description: Reenvio da mesma chave e conteúdo, sem novo efeito.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '201':
+          description: Criado e confirmado.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/lots/{id}/history:
+    post:
+      operationId: lotHistory
+      summary: Ver movimentos do lote.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [from, to]
+              properties:
+                cursor: {$ref: '#/components/schemas/Cursor'}
+                limit: {type: integer, minimum: 1, maximum: 50}
+                from: {$ref: '#/components/schemas/Day'}
+                to: {$ref: '#/components/schemas/Day'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/StockLine'}
+                    maxItems: 50
+                  nextCursor:
+                    anyOf:
+                      - {$ref: '#/components/schemas/Cursor'}
+                      - {type: 'null'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collections/search:
+    post:
+      operationId: searchCollections
+      summary: Separar retirado, aceito e disputado.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [from, to]
+              properties:
+                from: {$ref: '#/components/schemas/Day'}
+                to: {$ref: '#/components/schemas/Day'}
+                cursor: {$ref: '#/components/schemas/Cursor'}
+                limit: {type: integer, minimum: 1, maximum: 50}
+                lotId: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Collection'}
+                    maxItems: 50
+                  nextCursor:
+                    anyOf:
+                      - {$ref: '#/components/schemas/Cursor'}
+                      - {type: 'null'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collections/{id}/acceptance:
+    post:
+      operationId: reviewMilk
+      summary: Conferir o volume aceito sem repetir a saída.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MilkAcceptance'}
+      responses:
+        '200':
+          description: Efeito confirmado, inclusive na repetição da mesma operação.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/quotes:
+    post:
+      operationId: addQuote
+      summary: Registrar referência autorizada ou oferta do gestor.
+      description: 422 FUTURE_DAY para consultedAt em dia depois de hoje na fazenda, pelo relógio do servidor, sem
+        gravar nada. Compara por dia, então mais tarde hoje é aceito. quotedOn pode ser futuro.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/QuoteInput'}
+      responses:
+        '200':
+          description: Reenvio da mesma chave e conteúdo, sem novo efeito.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '201':
+          description: Criado e confirmado.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/quotes/search:
+    post:
+      operationId: searchQuotes
+      summary: Consultar referências e propostas por produto, período ou apelido.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [from, to]
+              properties:
+                from: {$ref: '#/components/schemas/Day'}
+                to: {$ref: '#/components/schemas/Day'}
+                cursor: {$ref: '#/components/schemas/Cursor'}
+                limit: {type: integer, minimum: 1, maximum: 50}
+                product: {$ref: '#/components/schemas/Activity'}
+                buyerAlias: {type: string, minLength: 1, maxLength: 60, pattern: \S}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QuotePage'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/comparisons:
+    post:
+      operationId: compareOffers
+      summary: Calcular o bruto de referência ou comparar propostas sem movimentar saldos.
+      description: Recusas, nesta ordem e sem cálculo. 422 INVALID_STATE para lote, coleta, oferta ou referência
+        que não existe, lote ou coleta de outro produto, oferta no lugar de referência ou o contrário, e rendimento
+        em preço que não é por arroba. 409 VERSION_CONFLICT para versão antiga do lote ou da coleta. Cotação é
+        imutável e não tem versão. 422 FUTURE_DAY para asOf ou weighedOn depois de hoje na fazenda, pelo relógio
+        do servidor. 422 INSUFFICIENT_STOCK para quantidade acima de availableToSell. O erro não traz o saldo, a
+        tela relê o lote. O resto não é recusa, responde 200 com o motivo em missing. É assim sem abertura, sem
+        elegíveis informados, com o café ainda em kg colhido, com cotação incompatível ou fora da validade, com
+        encargo desconhecido e sem peso ou rendimento.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Comparison'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ComparisonResult'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/sales:
+    post:
+      operationId: confirmSale
+      summary: Confirmar venda conectada após revalidar saldo e preço.
+      description: Refaz a conta da simulação sob trava. As recusas da comparação valem aqui, na mesma ordem e com
+        os mesmos códigos. Depois, 422 EXPIRED_OFFER para oferta fora da validade hoje, sem validade ou de dia
+        posterior, pelo relógio do servidor, nunca por day. 422 INCOMPLETE_DATA para conta incomplete, inclusive
+        coleta sem aceite. 422 INVALID_STATE para líquido, data ou valor de parcela diferente do recalculado,
+        líquido que não é positivo, coleta com litros em discussão, coleta que já tem venda ativa e day anterior
+        ao da coleta. 422 FUTURE_DAY e 422 BEFORE_OPENING para day. expectedPayments que não soma agreedNetCents,
+        400. Reservar aumenta a versão do lote, e ligar a coleta aumenta a versão dela.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CommitSale'}
+      responses:
+        '200':
+          description: Reenvio da mesma chave e conteúdo, sem novo efeito.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '201':
+          description: Criado e confirmado.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/sales/search:
+    post:
+      operationId: searchSales
+      summary: Listar compromissos, entregas e acertos.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [from, to]
+              properties:
+                from: {$ref: '#/components/schemas/Day'}
+                to: {$ref: '#/components/schemas/Day'}
+                cursor: {$ref: '#/components/schemas/Cursor'}
+                limit: {type: integer, minimum: 1, maximum: 50}
+                lotId: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Sale'}
+                    maxItems: 50
+                  nextCursor:
+                    anyOf:
+                      - {$ref: '#/components/schemas/Cursor'}
+                      - {type: 'null'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/sales/{id}:
+    get:
+      operationId: getSale
+      summary: Ver estimativa, acerto com motivo e prazos, diferença e recebimentos.
+      x-access: manager
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Sale'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+      description: Reconstruir pelo ID persistido após nova sessão autorizada, inclusive condições originais, data
+        civil, mês, motivo, diferença com sinal e vencimentos por parcela. A data efetiva de cada recebimento é
+        consultada em /api/finance/search, ligada à parcela e à origem do acerto.
+  /api/sales/{id}/deliveries:
+    post:
+      operationId: deliverSale
+      summary: Entregar e liberar a reserva correspondente.
+      description: Versão antiga da venda, 409. 422 INVALID_STATE sem resto a entregar, em quantidade acima do resto,
+        em dia anterior ao da venda, em entryId que não serve e em saída já ligada a uma entrega, inclusive com
+        outra chave. 422 INCOMPATIBLE_UNIT para unidade diferente da venda. 422 FUTURE_DAY para dia depois de
+        hoje. 422 INCOMPLETE_DATA sem carcassKg quando o preço é por arroba. As mesmas regras valem para delivery
+        na aprovação do apontamento, com expectedSaleVersion. Por último, em cabeças e sem entryId nem distinctConfirmed,
+        422 DUPLICATE_SUSPECTED com 0 mudanças se há saída de gado pendente ou conferida, sem entrega, do mesmo
+        lote, dia e número de cabeças. A resposta diz quais em suspectedEntries. Entrega confirmada não se corrige
+        nem se desfaz nesta versão.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Delivery'}
+      responses:
+        '200':
+          description: Reenvio da mesma chave e conteúdo, sem novo efeito.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '201':
+          description: Criado e confirmado.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/sales/{id}/settlements:
+    post:
+      operationId: settleSale
+      summary: Conferir demonstrativo e criar parcelas sem receber em duplicidade.
+      description: Versão antiga da venda, 409. Parcelas que não somam o acerto, 400. 422 INVALID_STATE com resto
+        a entregar, litros em discussão, venda cancelada ou já acertada, dia anterior ao da venda, à última entrega
+        ou à coleta, mês em que a venda não tem coleta, litros diferentes dos aceitos e mês ou litros fora do leite. 422 INCOMPLETE_DATA
+        no leite sem mês e litros aceitos, em coleta sem aceite e em diferença sem motivo. 422 FUTURE_DAY para
+        dia depois de hoje. O dia do título é o dia do acerto.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Settlement'}
+      responses:
+        '200':
+          description: Reenvio da mesma chave e conteúdo, sem novo efeito.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '201':
+          description: Criado e confirmado.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/sales/{id}/cancellations:
+    post:
+      operationId: cancelReservation
+      summary: Cancelar reserva sem entrega, com motivo.
+      description: Só sem nenhuma entrega. A venda de leite já coletado também cancela, até o acerto, sem mexer
+        no tanque nem na coleta, que pode receber outra venda. Fora disso, 422 INVALID_STATE. Versão antiga, 409.
+        Sem motivo, 400.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedVersion, reason]
+              properties:
+                expectedVersion: {$ref: '#/components/schemas/Version'}
+                reason: {$ref: '#/components/schemas/SaleEndReason'}
+      responses:
+        '200':
+          description: Efeito confirmado, inclusive na repetição da mesma operação.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/sales/{id}/closures:
+    post:
+      operationId: closeRemainder
+      summary: Encerrar o restante de uma venda entregue em parte, com motivo.
+      description: Libera o que falta entregar, sem mudar entregas, estoque físico nem termos originais. A quantidade
+        é calculada pelo servidor. Só depois de ao menos uma entrega, com resto maior que 0 e antes do acerto.
+        Fora disso, 422 INVALID_STATE, inclusive em leite já coletado e em venda já encerrada. Versão antiga,
+        409, por isso entrega e encerramento do mesmo resto não valem juntos. Sem motivo, 400. Não dá para reabrir.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedVersion, reason]
+              properties:
+                expectedVersion: {$ref: '#/components/schemas/Version'}
+                reason: {$ref: '#/components/schemas/SaleEndReason'}
+      responses:
+        '200':
+          description: Efeito confirmado, inclusive na repetição da mesma operação.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/forecast:
+    get:
+      operationId: getForecast
+      summary: Consultar previsão regional já obtida.
+      x-access: both
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Forecast'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/today:
+    post:
+      operationId: getDashboard
+      summary: Carregar fechamento, pendências, série e custos com texto equivalente.
+      description: day depois de hoje na fazenda, pelo relógio do servidor, 422 FUTURE_DAY. from depois de day,
+        400. from e day delimitam só os custos.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [day, from]
+              properties:
+                day: {$ref: '#/components/schemas/Day'}
+                from: {$ref: '#/components/schemas/Day'}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Today'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/collections/{id}/history:
+    post:
+      operationId: collectionHistory
+      summary: Conferir o histórico de diferenças e a decisão sobre o aceite.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                cursor: {$ref: '#/components/schemas/Cursor'}
+                limit: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/CollectionRevision'}
+                    maxItems: 50
+                  nextCursor:
+                    anyOf:
+                      - {$ref: '#/components/schemas/Cursor'}
+                      - {type: 'null'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/sales/{id}/deliveries/search:
+    post:
+      operationId: searchDeliveries
+      summary: Reler datas, volumes, pesos e origens de cada entrega confirmada da venda.
+      x-access: manager
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                cursor: {$ref: '#/components/schemas/Cursor'}
+                limit: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: Consulta concluída.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DeliveryPage'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+      description: Somente gestão conectada. Buscar eventos persistidos por venda. Não reconstruir parciais pela
+        quantidade total. Com preço por arroba, exigir o peso de carcaça para acertar a entrega. Não expor dados
+        comerciais ao autor de campo.
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: farm_session
+      description: Sessão opaca individual, revogável e vinculada ao aparelho. HttpOnly, Secure e SameSite estrito.
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Obtido na sessão. Validar antes de qualquer POST autenticado.
+  parameters:
+    Key:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: {type: string, format: uuid, pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'}
+  responses:
+    Error:
+      description: 400 entrada ou chave inválida. 401 sessão inválida. 403 acesso proibido. 404 ausente ou oculto.
+        408 pedido incompleto no prazo. 409 conflito com o que já está gravado. 410 nota retirada pela gestão.
+        412 condição de arquivo não atendida. 413 tamanho. 414 endereço longo demais. 415 formato. 416 pedaço de
+        arquivo que não existe. 422 regra de negócio, com 0 mudanças. 429 limite. 431 cabeçalho grande demais.
+        500 erro interno. 503 serviço indisponível.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+  schemas:
+    Id: {type: string, format: uuid}
+    Version: {type: integer, minimum: 1, maximum: 9007199254740991}
+    Day:
+      type: string
+      format: date
+      description: Data civil da fazenda em America/Sao_Paulo.
+    Instant:
+      type: string
+      format: date-time
+      description: ISO 8601 com deslocamento. Saída em UTC.
+    Cents:
+      type: integer
+      minimum: 0
+      maximum: 9007199254740991
+      description: Centavos inteiros de real. Nenhum ponto flutuante em cálculos monetários.
+    PositiveCents: {type: integer, minimum: 1, maximum: 9007199254740991}
+    ExpenseCents:
+      type: integer
+      minimum: 1
+      maximum: 10000000000
+      description: Até R$ 100 milhões por gasto, parcela de gasto ou uso de compra. Acima disso, 400. Preço de venda
+        não usa este tipo.
+    Heads:
+      type: integer
+      minimum: 0
+      maximum: 999999999999
+      description: Cabeças inteiras, com o mesmo teto do saldo. Acima disso, 400.
+    PositiveHeads: {type: integer, minimum: 1, maximum: 999999999999}
+    BasisPoints:
+      type: integer
+      minimum: 0
+      maximum: 10000
+      description: 100 pontos-base representam 1%.
+    Quantity:
+      type: string
+      pattern: ^(0|[1-9][0-9]{0,11})(\.[0-9]{1,3})?$
+      description: Decimal exato. Apenas a abertura ou um saldo medido podem ter zero. Movimentos exigem quantidade
+        positiva.
+    Activity:
+      type: string
+      enum: [coffee, beef, milk]
+    Center:
+      type: string
+      enum: [coffee, beef, milk, general]
+    Unit:
+      type: string
+      enum: [bag60kg, head, kgLive, arroba, litre]
+    StockUnit:
+      type: string
+      enum: [kgHarvest, bag60kg, head, litre]
+    Role:
+      type: string
+      enum: [field, manager]
+    Person:
+      type: object
+      additionalProperties: false
+      required: [id, alias]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        alias: {type: string, minLength: 1, maxLength: 50, pattern: \S}
+    Cursor:
+      type: string
+      minLength: 1
+      maxLength: 512
+      description: Identificador opaco vinculado à consulta e pessoa. Não traz termos em claro.
+    Reason:
+      type: string
+      enum: [wrong_unit, wrong_quantity, wrong_date, wrong_destination, wrong_value, wrong_text, missing_data, duplicate,
+        mismatch, privacy, other]
+    SaleEndReason:
+      description: Motivos de cancelar a venda ou encerrar o restante. buyer_withdrew, O comprador desistiu, só vale
+        nessas duas ações. Nas outras, 400 e 0 mudanças.
+      anyOf:
+        - {$ref: '#/components/schemas/Reason'}
+        - type: string
+          enum: [buyer_withdrew]
+    ApiError:
+      type: object
+      description: Sem eco da requisição, termos pesquisados ou detalhes internos. Só em 409, VERSION_CONFLICT,
+        KEY_CONFLICT e NAME_TAKEN. Só em 410, RECORD_WITHDRAWN. Só em 422, DUPLICATE_SUSPECTED, INSUFFICIENT_STOCK,
+        INVALID_STATE, INCOMPATIBLE_UNIT, INCOMPLETE_DATA, EXPIRED_OFFER, INVALID_DESTINATION, FUTURE_DAY e
+        BEFORE_OPENING.
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum: [INVALID_INPUT, INVALID_KEY, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND, KEY_CONFLICT, VERSION_CONFLICT,
+            DUPLICATE_SUSPECTED, INSUFFICIENT_STOCK, INVALID_STATE, INCOMPATIBLE_UNIT, INCOMPLETE_DATA, EXPIRED_OFFER,
+            NAME_TAKEN, RECORD_WITHDRAWN, INVALID_DESTINATION, FUTURE_DAY, BEFORE_OPENING, PAYLOAD_TOO_LARGE,
+            UNSUPPORTED_MEDIA_TYPE, RATE_LIMITED, UNAVAILABLE, INTERNAL_ERROR]
+        suspectedEntries:
+          type: array
+          description: Só com DUPLICATE_SUSPECTED em POST /api/sales/{id}/deliveries, rota só da gestão. As saídas
+            que podem ser esta entrega, da primeira que chegou para a última, até 10. Conferida se indica em entryId.
+            Pendente se resolve na conferência dela, com delivery.
+          items: {$ref: '#/components/schemas/SuspectedEntry'}
+          minItems: 1
+          maxItems: 10
+        suspectedDeliveries:
+          type: array
+          description: Só com DUPLICATE_SUSPECTED na conferência de apontamento, rota só da gestão, e só se a suspeita
+            é com entrega já lançada. Da primeira que chegou para a última, até 10.
+          items: {$ref: '#/components/schemas/SuspectedDelivery'}
+          minItems: 1
+          maxItems: 10
+      examples:
+        - code: VERSION_CONFLICT
+        - code: DUPLICATE_SUSPECTED
+          suspectedEntries:
+            - id: 12345678-0000-4000-8000-000000000050
+              state: pending
+        - code: DUPLICATE_SUSPECTED
+          suspectedDeliveries:
+            - id: 12345678-0000-4000-8000-000000000033
+              saleId: 12345678-0000-4000-8000-000000000045
+              receivedAt: '2026-06-09T12:00:00Z'
+    SuspectedEntry:
+      type: object
+      description: Saída de gado do mesmo lote, dia e número de cabeças, ainda sem entrega. Só para a gestão.
+      additionalProperties: false
+      required: [id, state]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        state:
+          type: string
+          enum: [pending, reviewed]
+    SuspectedDelivery:
+      type: object
+      description: Entrega do mesmo lote, dia e número de cabeças, ainda sem apontamento. Só para a gestão.
+      additionalProperties: false
+      required: [id, saleId, receivedAt]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        saleId: {$ref: '#/components/schemas/Id'}
+        receivedAt: {$ref: '#/components/schemas/Instant'}
+    HealthUp:
+      type: object
+      additionalProperties: false
+      required: [api, database]
+      properties:
+        api:
+          type: string
+          enum: [up]
+        database:
+          type: string
+          enum: [up]
+    HealthDown:
+      type: object
+      additionalProperties: false
+      required: [api, database]
+      properties:
+        api:
+          type: string
+          enum: [up]
+        database:
+          type: string
+          enum: [down]
+    Access:
+      type: object
+      description: Primeiro acesso conectado. Segundo fator obrigatório para gestão. Nunca aceitar papel ou autor
+        do cliente.
+      additionalProperties: false
+      required: [identifier, password]
+      properties:
+        identifier: {type: string, minLength: 1, maxLength: 64, pattern: \S}
+        password: {type: string, format: password, minLength: 1, maxLength: 256, writeOnly: true}
+        secondFactor: {type: string, minLength: 1, maxLength: 128, writeOnly: true}
+    Session:
+      type: object
+      description: A identidade da sessão é a única origem de autoria e permissão. Nunca persistir csrf ou queueKey.
+      additionalProperties: false
+      required: [person, role, deviceId, expiresAt, csrf, queueKey, timeZone, language]
+      properties:
+        person: {$ref: '#/components/schemas/Person'}
+        role: {$ref: '#/components/schemas/Role'}
+        deviceId: {$ref: '#/components/schemas/Id'}
+        expiresAt: {$ref: '#/components/schemas/Instant'}
+        csrf: {type: string, minLength: 1, maxLength: 256, pattern: \S}
+        queueKey:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{43}$
+          description: 32 bytes em base64url que abrem a fila desta pessoa neste aparelho. O valor se repete em
+            cada entrada. Usar só na memória da aba, como chave AES-KW não exportável, e tirar do objeto da
+            sessão ao receber. Se não abrir a fila, pedir o código do aparelho.
+        timeZone:
+          type: string
+          enum: [America/Sao_Paulo]
+        language:
+          description: Idioma escolhido pela própria pessoa. Vazio até a primeira escolha. A tela trata a falta do
+            campo como vazio, porque pode conversar com uma API anterior.
+          oneOf:
+            - {$ref: '#/components/schemas/Language'}
+            - {type: 'null'}
+    Language:
+      type: string
+      description: Só estes três, comparados por igualdade.
+      enum: [pt-BR, en, es]
+    Receipt:
+      type: object
+      description: Identificador do registro afetado e versão resultante. Não guarda texto, valores ou perfil no
+        comprovante local.
+      additionalProperties: false
+      required: [id, version, receivedAt]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        version: {$ref: '#/components/schemas/Version'}
+        receivedAt: {$ref: '#/components/schemas/Instant'}
+    Options:
+      type: object
+      description: Só destinos de apontamento liberados. Sem volumes, saldos, compradores ou outras pessoas.
+      additionalProperties: false
+      required: [destinations, nextCursor]
+      properties:
+        destinations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label, activity, unit]
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              label: {type: string, minLength: 1, maxLength: 60, pattern: \S}
+              activity: {$ref: '#/components/schemas/Activity'}
+              unit: {$ref: '#/components/schemas/StockUnit'}
+          maxItems: 50
+        nextCursor:
+          anyOf:
+            - {$ref: '#/components/schemas/Cursor'}
+            - {type: 'null'}
+    NoteText:
+      type: string
+      minLength: 1
+      maxLength: 8000
+      pattern: \S
+      description: Aceitar texto multilinha literal preservando os espaços. Exigir ao menos um caractere não branco.
+        Avisar o limite antes de digitar. Nunca truncar. Rejeitar U+0000 e sequências Unicode inválidas.
+      not:
+        pattern: \u0000
+    NoteInput:
+      type: object
+      description: Apenas texto é digitado. O aparelho preenche occurredAt ao salvar, inclusive sem rede.
+      additionalProperties: false
+      required: [text, occurredAt]
+      properties:
+        text: {$ref: '#/components/schemas/NoteText'}
+        occurredAt: {$ref: '#/components/schemas/Instant'}
+      examples:
+        - text: |-
+            Consertar a porteira do pasto 3
+            Orçamento de R$ 80
+          occurredAt: '2026-06-08T23:58:00-03:00'
+    Note:
+      type: object
+      description: Data da nota derivada do instante original na fazenda. Sem conferência ou efeito financeiro.
+      additionalProperties: false
+      required: [id, version, author, occurredAt, receivedAt, text]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        version: {$ref: '#/components/schemas/Version'}
+        author: {$ref: '#/components/schemas/Person'}
+        occurredAt: {$ref: '#/components/schemas/Instant'}
+        receivedAt: {$ref: '#/components/schemas/Instant'}
+        text: {$ref: '#/components/schemas/NoteText'}
+      examples:
+        - id: 12345678-0000-4000-8000-000000000020
+          version: 1
+          author:
+            id: 12345678-0000-4000-8000-000000000021
+            alias: Campo A
+          text: |-
+            Consertar a porteira do pasto 3
+            Orçamento de R$ 80
+          occurredAt: '2026-06-09T02:58:00Z'
+          receivedAt: '2026-06-09T03:03:00Z'
+    NoteSearch:
+      type: object
+      description: Combinar por E. Sem filtros, listar recentes. Primeiro restringir à autoria ou gestão. Sem termos
+        em URLs, contadores globais ou sugestões.
+      additionalProperties: false
+      properties:
+        word: {type: string, minLength: 1, maxLength: 100, pattern: \S}
+        day: {$ref: '#/components/schemas/Day'}
+        cursor: {$ref: '#/components/schemas/Cursor'}
+        limit: {type: integer, minimum: 1, maximum: 50}
+      examples:
+        - word: porteira
+          day: '2026-06-08'
+    NotePage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Note'}
+          maxItems: 50
+        nextCursor:
+          anyOf:
+            - {$ref: '#/components/schemas/Cursor'}
+            - {type: 'null'}
+        total: {type: integer, minimum: 0, maximum: 9007199254740991}
+    NoteEdit:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, text, reason]
+      properties:
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        text: {$ref: '#/components/schemas/NoteText'}
+        reason:
+          type: string
+          description: Sem privacidade. Por privacidade a nota se retira, porque corrigir guarda o texto antigo.
+          enum: [wrong_unit, wrong_quantity, wrong_date, wrong_destination, wrong_value, wrong_text, missing_data,
+            duplicate, mismatch, other]
+    NoteRevision:
+      type: object
+      additionalProperties: false
+      required: [version, actor, changedAt, reason, text]
+      properties:
+        version: {$ref: '#/components/schemas/Version'}
+        actor: {$ref: '#/components/schemas/Person'}
+        changedAt: {$ref: '#/components/schemas/Instant'}
+        reason:
+          anyOf:
+            - {$ref: '#/components/schemas/Reason'}
+            - {type: 'null'}
+        text: {$ref: '#/components/schemas/NoteText'}
+    NoteDetail:
+      type: object
+      description: Revisões visíveis apenas se a nota e as respectivas versões estão liberadas.
+      additionalProperties: false
+      required: [note, history, nextCursor]
+      properties:
+        note: {$ref: '#/components/schemas/Note'}
+        history:
+          type: array
+          items: {$ref: '#/components/schemas/NoteRevision'}
+          maxItems: 50
+        nextCursor:
+          anyOf:
+            - {$ref: '#/components/schemas/Cursor'}
+            - {type: 'null'}
+    Restriction:
+      type: object
+      description: Remover imediatamente também de buscas, resumos e histórico ordinário.
+      additionalProperties: false
+      required: [expectedVersion, reason]
+      properties:
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        reason:
+          type: string
+          enum: [privacy]
+    Measure:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [mode]
+          properties:
+            mode:
+              type: string
+              enum: [day]
+        - type: object
+          additionalProperties: false
+          required: [mode, shift]
+          properties:
+            mode:
+              type: string
+              enum: [shift]
+            shift:
+              type: string
+              description: Manhã, tarde ou noite.
+              enum: [morning, afternoon, night]
+    Weight:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [basis, kg, weighedOn]
+          properties:
+            basis:
+              type: string
+              enum: [total_live, sample_average, average]
+            kg: {$ref: '#/components/schemas/PositiveQuantity'}
+            weighedOn: {$ref: '#/components/schemas/Day'}
+        - type: object
+          additionalProperties: false
+          required: [basis, kg, weighedOn]
+          properties:
+            basis:
+              type: string
+              enum: [carcass]
+            kg: {$ref: '#/components/schemas/PositiveQuantity'}
+            weighedOn: {$ref: '#/components/schemas/Day'}
+      description: Valor em kg medido na data da pesagem. Média em kg por cabeça, multiplicada pelas cabeças da
+        comparação. Total vivo e carcaça dizem respeito ao conjunto selecionado.
+    Operation:
+      oneOf:
+        - type: object
+          description: Informação inicial do autor. A classificação final é da gestão.
+          additionalProperties: false
+          required: [kind, category, amountCents, activity]
+          properties:
+            kind:
+              type: string
+              enum: [expense]
+            category: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+            amountCents:
+              anyOf:
+                - {$ref: '#/components/schemas/ExpenseCents'}
+                - {type: 'null'}
+            activity:
+              anyOf:
+                - {$ref: '#/components/schemas/Center'}
+                - {type: 'null'}
+            lotId: {$ref: '#/components/schemas/Id'}
+        - type: object
+          additionalProperties: false
+          required: [kind, lotId, quantity, unit, measurement]
+          properties:
+            kind:
+              type: string
+              enum: [milk_production]
+            lotId:
+              anyOf:
+                - {$ref: '#/components/schemas/Id'}
+                - {type: 'null'}
+            quantity:
+              anyOf:
+                - {$ref: '#/components/schemas/PositiveQuantity'}
+                - {type: 'null'}
+            unit:
+              type: string
+              enum: [litre]
+            measurement: {$ref: '#/components/schemas/Measure'}
+        - type: object
+          additionalProperties: false
+          required: [kind, lotId, quantity, unit]
+          properties:
+            kind:
+              type: string
+              enum: [milk_use, milk_discard]
+            lotId:
+              anyOf:
+                - {$ref: '#/components/schemas/Id'}
+                - {type: 'null'}
+            quantity:
+              anyOf:
+                - {$ref: '#/components/schemas/PositiveQuantity'}
+                - {type: 'null'}
+            unit:
+              type: string
+              enum: [litre]
+        - type: object
+          description: A equipe informa apenas o retirado. A gestão decide o aceite na coleta e vincula a saída
+            à venda na conferência.
+          additionalProperties: false
+          required: [kind, lotId, quantity, unit]
+          properties:
+            kind:
+              type: string
+              enum: [milk_collection]
+            lotId:
+              anyOf:
+                - {$ref: '#/components/schemas/Id'}
+                - {type: 'null'}
+            quantity:
+              anyOf:
+                - {$ref: '#/components/schemas/PositiveQuantity'}
+                - {type: 'null'}
+            unit:
+              type: string
+              enum: [litre]
+        - type: object
+          additionalProperties: false
+          required: [kind, lotId, quantity, unit]
+          properties:
+            kind:
+              type: string
+              enum: [coffee_harvest]
+            lotId:
+              anyOf:
+                - {$ref: '#/components/schemas/Id'}
+                - {type: 'null'}
+            quantity:
+              anyOf:
+                - {$ref: '#/components/schemas/PositiveQuantity'}
+                - {type: 'null'}
+            unit:
+              type: string
+              enum: [kgHarvest]
+        - type: object
+          additionalProperties: false
+          required: [kind, lotId, consumedKg, outputLotId, bags, unit]
+          properties:
+            kind:
+              type: string
+              enum: [coffee_processing]
+            lotId:
+              anyOf:
+                - {$ref: '#/components/schemas/Id'}
+                - {type: 'null'}
+            consumedKg:
+              anyOf:
+                - {$ref: '#/components/schemas/PositiveQuantity'}
+                - {type: 'null'}
+            outputLotId:
+              anyOf:
+                - {$ref: '#/components/schemas/Id'}
+                - {type: 'null'}
+            bags:
+              anyOf:
+                - {$ref: '#/components/schemas/PositiveQuantity'}
+                - {type: 'null'}
+            unit:
+              type: string
+              enum: [bag60kg]
+        - type: object
+          additionalProperties: false
+          required: [kind, lotId, heads, unit]
+          properties:
+            kind:
+              type: string
+              enum: [cattle_in, cattle_out]
+            lotId:
+              anyOf:
+                - {$ref: '#/components/schemas/Id'}
+                - {type: 'null'}
+            heads:
+              anyOf:
+                - {$ref: '#/components/schemas/PositiveHeads'}
+                - {type: 'null'}
+            unit:
+              type: string
+              enum: [head]
+        - type: object
+          additionalProperties: false
+          required: [kind, lotId, heads, unit, weight]
+          properties:
+            kind:
+              type: string
+              enum: [weighing]
+            lotId:
+              anyOf:
+                - {$ref: '#/components/schemas/Id'}
+                - {type: 'null'}
+            heads:
+              anyOf:
+                - {$ref: '#/components/schemas/PositiveHeads'}
+                - {type: 'null'}
+            unit:
+              type: string
+              enum: [head]
+            weight: {$ref: '#/components/schemas/Weight'}
+        - type: object
+          additionalProperties: false
+          required: [kind, activity]
+          properties:
+            kind:
+              type: string
+              enum: [no_activity]
+            activity: {$ref: '#/components/schemas/Activity'}
+      description: Sem valores consolidados ou vínculo de venda informado pelo campo. Só a gestão vincula uma saída
+        ao compromisso na conferência. Volume aceito exclusivo da gestão.
+    EntryInput:
+      type: object
+      description: Incompleto é permitido para apontamento. Quantidade zero não representa ausência de movimento.
+      additionalProperties: false
+      required: [occurredAt, day, operation]
+      properties:
+        occurredAt: {$ref: '#/components/schemas/Instant'}
+        day: {$ref: '#/components/schemas/Day'}
+        operation: {$ref: '#/components/schemas/Operation'}
+      examples:
+        - occurredAt: '2026-06-08T17:30:00-03:00'
+          day: '2026-06-08'
+          operation:
+            kind: milk_production
+            lotId: 12345678-0000-4000-8000-000000000004
+            quantity: '520'
+            unit: litre
+            measurement:
+              mode: day
+        - occurredAt: '2026-06-08T14:00:00-03:00'
+          day: '2026-06-08'
+          operation:
+            kind: expense
+            category: Ração
+            amountCents: null
+            activity: null
+    EntryState:
+      type: string
+      enum: [pending, returned, reviewed, duplicate]
+    Entry:
+      type: object
+      description: Projeção do apontamento. Para equipe, retornar apenas campos próprios, sem complementos comerciais
+        ou indicação de registros alheios.
+      additionalProperties: false
+      required: [id, version, author, occurredAt, receivedAt, day, operation, state, reason]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        version: {$ref: '#/components/schemas/Version'}
+        author: {$ref: '#/components/schemas/Person'}
+        occurredAt: {$ref: '#/components/schemas/Instant'}
+        receivedAt:
+          $ref: '#/components/schemas/Instant'
+          description: Primeira chegada. Não muda ao reapresentar. A hora de cada nova versão está no histórico.
+        day: {$ref: '#/components/schemas/Day'}
+        operation: {$ref: '#/components/schemas/Operation'}
+        state:
+          $ref: '#/components/schemas/EntryState'
+          description: Quem anotou vê duplicate no próprio registro, e nada mais sobre o outro.
+        reason:
+          description: Motivo da última decisão. No repetido, duplicate.
+          anyOf:
+            - {$ref: '#/components/schemas/Reason'}
+            - {type: 'null'}
+        suspectedDuplicate:
+          type: boolean
+          description: Apenas a gestão recebe o sinal de possível duplicidade. A equipe não deve descobrir a existência
+            do relato de outra pessoa.
+        relatedEntryId:
+          $ref: '#/components/schemas/Id'
+          description: Só para a gestão, para Ver registro. No repetido, é o original. No pendente com suspeita, é o
+            equivalente que chegou primeiro. Ausente nos outros casos e sempre ausente para a equipe.
+        suspectedDeliveries:
+          type: array
+          description: Só para a gestão, em saída de gado pendente. Entregas já lançadas que podem ser esta saída,
+            da primeira que chegou para a última, até 10. Com elas, suspectedDuplicate também vem verdadeiro. Ausente
+            sem suspeita e sempre ausente para a equipe.
+          items: {$ref: '#/components/schemas/SuspectedDelivery'}
+          minItems: 1
+          maxItems: 10
+    EntrySearch:
+      type: object
+      additionalProperties: false
+      properties:
+        cursor: {$ref: '#/components/schemas/Cursor'}
+        limit: {type: integer, minimum: 1, maximum: 50}
+        day: {$ref: '#/components/schemas/Day'}
+        activity: {$ref: '#/components/schemas/Activity'}
+        state: {$ref: '#/components/schemas/EntryState'}
+        kind:
+          type: string
+          description: Cada registro cai em um filtro só. expense e no_activity são os tipos de mesmo nome. production
+            são todos os outros, de leite, café e gado.
+          enum: [expense, production, no_activity]
+    EntryPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Entry'}
+          maxItems: 50
+        nextCursor:
+          anyOf:
+            - {$ref: '#/components/schemas/Cursor'}
+            - {type: 'null'}
+    EntryRevision:
+      type: object
+      additionalProperties: false
+      required: [version, actor, changedAt, reason, day, operation, state]
+      properties:
+        version: {$ref: '#/components/schemas/Version'}
+        actor: {$ref: '#/components/schemas/Person'}
+        changedAt: {$ref: '#/components/schemas/Instant'}
+        reason:
+          anyOf:
+            - {$ref: '#/components/schemas/Reason'}
+            - {type: 'null'}
+        day: {$ref: '#/components/schemas/Day'}
+        operation: {$ref: '#/components/schemas/Operation'}
+        state: {$ref: '#/components/schemas/EntryState'}
+        relatedEntryId:
+          $ref: '#/components/schemas/Id'
+          description: Original do registro repetido, só na versão que fez a ligação e só para a gestão.
+        expensePlan:
+          $ref: '#/components/schemas/ExpensePlan'
+          description: Plano aplicado nesta revisão. Nunca devolver ao campo. As parcelas trazem id só na revisão
+            que vale hoje, para a correção dizer quais continuam.
+        distinctConfirmed:
+          type: boolean
+          enum: [true]
+          description: Só na versão em que a gestão confirmou que este registro e o parecido são distintos, e só
+            para a gestão. Ausente quando não havia suspeita, mesmo que o pedido trouxesse a confirmação. Não diz
+            à equipe que existe registro parecido.
+        sameDeliveryId:
+          $ref: '#/components/schemas/Id'
+          description: Entrega que a gestão disse ser esta mesma saída, só na versão que fez a ligação e só para
+            a gestão.
+    RevisionPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/EntryRevision'}
+          maxItems: 50
+        nextCursor:
+          anyOf:
+            - {$ref: '#/components/schemas/Cursor'}
+            - {type: 'null'}
+    Resubmission:
+      type: object
+      description: Só autor do lançamento devolvido. A versão anterior e o instante original permanecem.
+      additionalProperties: false
+      required: [expectedVersion, day, operation, reason]
+      properties:
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        day: {$ref: '#/components/schemas/Day'}
+        operation: {$ref: '#/components/schemas/Operation'}
+        reason: {$ref: '#/components/schemas/Reason'}
+    Allocation:
+      type: object
+      additionalProperties: false
+      required: [activity, amountCents]
+      properties:
+        activity: {$ref: '#/components/schemas/Center'}
+        amountCents: {$ref: '#/components/schemas/ExpenseCents'}
+    Split:
+      type: object
+      description: Sem repetir centro. Soma em centavos igual ao custo incorrido ou ao consumo.
+      additionalProperties: false
+      required: [criterion, parts]
+      properties:
+        criterion: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+        parts:
+          type: array
+          items: {$ref: '#/components/schemas/Allocation'}
+          maxItems: 4
+          minItems: 1
+    Due:
+      type: object
+      additionalProperties: false
+      required: [dueOn, amountCents]
+      properties:
+        dueOn: {$ref: '#/components/schemas/Day'}
+        amountCents: {$ref: '#/components/schemas/PositiveCents'}
+    ExpenseDue:
+      type: object
+      additionalProperties: false
+      required: [dueOn, amountCents]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+          description: Na correção, a parcela que continua, com os pagamentos dela, em qualquer posição da lista.
+            Sem id, a parcela é nova. Repetido na lista, 400. Se não for parcela atual deste gasto, 422
+            INVALID_STATE, inclusive na aprovação, em que toda parcela é nova.
+        dueOn: {$ref: '#/components/schemas/Day'}
+        amountCents: {$ref: '#/components/schemas/ExpenseCents'}
+    ExpensePlan:
+      type: object
+      description: Soma das parcelas = valor classificado. Registrar pagamento à parte.
+      additionalProperties: false
+      required: [amountCents, category, treatment, installments]
+      properties:
+        amountCents: {$ref: '#/components/schemas/ExpenseCents'}
+        category: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+        treatment:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [type, split]
+              properties: {type: {type: string, enum: [cost]}, split: {$ref: '#/components/schemas/Split'}}
+            - type: object
+              additionalProperties: false
+              required: [type]
+              properties: {type: {type: string, enum: [purchase, investment]}}
+        installments:
+          type: array
+          items: {$ref: '#/components/schemas/ExpenseDue'}
+          maxItems: 120
+          minItems: 1
+      examples:
+        - amountCents: 100000
+          category: Ração
+          treatment: {type: purchase}
+          installments:
+            - dueOn: '2026-06-15'
+              amountCents: 100000
+    Review:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [expectedVersion, decision, reason]
+          properties:
+            expectedVersion: {$ref: '#/components/schemas/Version'}
+            decision:
+              type: string
+              enum: [return]
+            reason: {$ref: '#/components/schemas/Reason'}
+        - type: object
+          additionalProperties: false
+          required: [expectedVersion, decision, originalId]
+          properties:
+            expectedVersion: {$ref: '#/components/schemas/Version'}
+            decision:
+              type: string
+              enum: [duplicate]
+            originalId:
+              $ref: '#/components/schemas/Id'
+              description: Outro registro do mesmo tipo, pendente ou conferido. Repetido não serve de original, e
+                original de outro não vira repetido. Senão, 422 INVALID_STATE.
+        - type: object
+          description: Aprovar gasto sem plano devolve 422 INCOMPLETE_DATA, e plano em registro que não é gasto,
+            422 INVALID_STATE. Confirmar a distinção de lançamentos semelhantes. Recusar incompletos.
+          additionalProperties: false
+          required: [expectedVersion, decision]
+          properties:
+            expectedVersion: {$ref: '#/components/schemas/Version'}
+            decision:
+              type: string
+              enum: [approve]
+            expensePlan: {$ref: '#/components/schemas/ExpensePlan'}
+            distinctConfirmed:
+              type: boolean
+              description: Sem ela, a suspeita aberta devolve 422 DUPLICATE_SUSPECTED. Com ela, o mesmo código volta
+                quando um é turno e o outro é Total do dia, porque os dois nunca somam. Vale também para a suspeita
+                com entrega já lançada.
+            sameDeliveryId:
+              $ref: '#/components/schemas/Id'
+              description: A saída é a mesma desta entrega já lançada. O registro fica reviewed, ligado a ela, e o
+                estoque não baixa de novo. A entrega precisa ser do mesmo lote, dia e número de cabeças e ainda
+                não ter apontamento. Senão, e fora de saída de gado, 422 INVALID_STATE. Com distinctConfirmed ou
+                delivery, 400.
+            reason:
+              $ref: '#/components/schemas/Reason'
+              description: Obrigatório se a gestão completar dados omitidos no campo.
+            delivery:
+              type: object
+              description: Só gestão. Vincular uma saída física à reserva já existente, gerando uma única entrega.
+              additionalProperties: false
+              required: [saleId, expectedSaleVersion]
+              properties:
+                saleId: {$ref: '#/components/schemas/Id'}
+                expectedSaleVersion: {$ref: '#/components/schemas/Version'}
+                carcassKg: {$ref: '#/components/schemas/PositiveQuantity'}
+                acceptedLitres: {$ref: '#/components/schemas/Quantity'}
+          if:
+            required: [sameDeliveryId]
+          then:
+            properties:
+              distinctConfirmed: false
+              delivery: false
+        - type: object
+          description: Recalcular efeitos sob trava se já conferido, sem trocar autor ou natureza do apontamento.
+            Em pendente, completa e confere em um passo. Gasto exige plano e os outros registros o recusam, com
+            400. Em gasto, operation repete o que a autora escreveu, e o que a gestão muda vai só no plano. Se vier
+            diferente do gravado, 422 INVALID_STATE. O mesmo código recusa tirar parcela com pagamento, deixar
+            parcela abaixo do que já foi pago e trocar treatment.type de gasto com pagamento. Mudar só o vencimento
+            de parcela paga é aceito.
+          additionalProperties: false
+          required: [expectedVersion, decision, day, reason, operation]
+          properties:
+            expectedVersion: {$ref: '#/components/schemas/Version'}
+            decision:
+              type: string
+              enum: [correct]
+            day: {$ref: '#/components/schemas/Day'}
+            reason: {$ref: '#/components/schemas/Reason'}
+            operation: {$ref: '#/components/schemas/Operation'}
+            distinctConfirmed:
+              type: boolean
+              description: Igual à da aprovação, porque a correção também pode criar suspeita.
+            sameDeliveryId:
+              $ref: '#/components/schemas/Id'
+              description: Igual ao da aprovação, comparado com o que a correção deixa. Se a saída já tinha
+                baixado o estoque, a baixa dela é desfeita. Com distinctConfirmed, 400.
+            expensePlan: {$ref: '#/components/schemas/ExpensePlan'}
+          if:
+            properties:
+              operation:
+                type: object
+                properties:
+                  kind:
+                    const: expense
+                required: [kind]
+            required: [operation]
+          then:
+            required: [expensePlan]
+          else:
+            properties:
+              expensePlan: false
+          allOf:
+            - if:
+                required: [sameDeliveryId]
+              then:
+                properties:
+                  distinctConfirmed: false
+    WorkDay:
+      type: object
+      description: Último recebimento conhecido de rotina. Não conta fila desconectada nem notas. Dia novo começa
+        sem informação e tem versão 1.
+      additionalProperties: false
+      required: [day, version, status, coffee, beef, milk, expensesChecked, unresolved, lastReceivedAt, closedAt]
+      properties:
+        day: {$ref: '#/components/schemas/Day'}
+        version: {$ref: '#/components/schemas/Version'}
+        status:
+          type: string
+          enum: [open, closed, reopened]
+        coffee: {$ref: '#/components/schemas/Check'}
+        beef: {$ref: '#/components/schemas/Check'}
+        milk: {$ref: '#/components/schemas/Check'}
+        expensesChecked: {type: boolean}
+        unresolved:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: Somente pendências operacionais conhecidas. Notas e filas ainda desconectadas não entram
+            na contagem. Coleta que ainda não teve aceite também não entra.
+        lastReceivedAt:
+          description: Última chegada de rotina da fazenda, e não só deste dia.
+          anyOf:
+            - {$ref: '#/components/schemas/Instant'}
+            - {type: 'null'}
+        closedAt:
+          anyOf:
+            - {$ref: '#/components/schemas/Instant'}
+            - {type: 'null'}
+        checkedAt:
+          $ref: '#/components/schemas/Instant'
+          description: Horário de consulta da situação, distinto da última chegada.
+    Check:
+      type: string
+      enum: [unknown, movement, no_activity]
+    DayCommand:
+      type: object
+      description: A versão esperada de dia ausente é 1, criação em transação única. Verificar as três atividades,
+        gastos e divergências no fechamento.
+      additionalProperties: false
+      required: [day, expectedVersion, action]
+      properties:
+        day: {$ref: '#/components/schemas/Day'}
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        action:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [type, activity, outcome]
+              properties: {type: {type: string, enum: [check_activity]}, activity: {$ref: '#/components/schemas/Activity'},
+                outcome: {type: string, enum: [movement, no_activity]}}
+            - type: object
+              additionalProperties: false
+              required: [type]
+              properties: {type: {type: string, enum: [check_expenses, close]}}
+    PurchaseUse:
+      type: object
+      description: Limitar consumo ao saldo não utilizado. Não criar pagamento.
+      additionalProperties: false
+      required: [expectedVersion, day, amountCents, split]
+      properties:
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        day: {$ref: '#/components/schemas/Day'}
+        amountCents: {$ref: '#/components/schemas/ExpenseCents'}
+        split: {$ref: '#/components/schemas/Split'}
+      examples:
+        - expectedVersion: 1
+          day: '2026-06-09'
+          amountCents: 30000
+          split:
+            criterion: Uso na ordenha
+            parts:
+              - activity: milk
+                amountCents: 30000
+    Payment:
+      type: object
+      description: Abater apenas da parcela em aberto. A parcela determina entrada ou saída de caixa.
+      additionalProperties: false
+      required: [expectedVersion, day, amountCents]
+      properties:
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        day: {$ref: '#/components/schemas/Day'}
+        amountCents: {$ref: '#/components/schemas/PositiveCents'}
+      examples:
+        - expectedVersion: 1
+          day: '2026-06-15'
+          amountCents: 100000
+    BalanceLine:
+      type: object
+      additionalProperties: false
+      required: [id, version, originId, day, kind, amountCents, activity, category, dueOn, remainingCents]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        version: {$ref: '#/components/schemas/Version'}
+        originId: {$ref: '#/components/schemas/Id'}
+        day: {$ref: '#/components/schemas/Day'}
+        kind:
+          type: string
+          enum: [cost, purchase, investment, use, payable, receivable, paid, received]
+        amountCents: {$ref: '#/components/schemas/Cents'}
+        activity:
+          anyOf:
+            - {$ref: '#/components/schemas/Center'}
+            - {type: 'null'}
+        category: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+        dueOn:
+          anyOf:
+            - {$ref: '#/components/schemas/Day'}
+            - {type: 'null'}
+        remainingCents:
+          anyOf:
+            - {$ref: '#/components/schemas/Cents'}
+            - {type: 'null'}
+      description: Em parcelas e compras, id e version identificam o título ou a compra usados no comando subsequente.
+        originId referencia o fato original. Rateios compartilham a origem. Nos exemplos, os dois títulos na data
+        do acerto apontam para o acerto. Os movimentos posteriores apontam para cada título. Não somar títulos a
+        recebimentos.
+      examples:
+        - id: 12345678-0000-4000-8000-000000000046
+          version: 1
+          originId: 12345678-0000-4000-8000-000000000045
+          day: '2026-07-02'
+          kind: receivable
+          amountCents: 75000
+          activity: milk
+          category: Acerto de leite
+          dueOn: '2026-07-10'
+          remainingCents: 75000
+        - id: 12345678-0000-4000-8000-000000000047
+          version: 1
+          originId: 12345678-0000-4000-8000-000000000045
+          day: '2026-07-02'
+          kind: receivable
+          amountCents: 50000
+          activity: milk
+          category: Acerto de leite
+          dueOn: '2026-07-20'
+          remainingCents: 50000
+        - id: 12345678-0000-4000-8000-000000000048
+          version: 1
+          originId: 12345678-0000-4000-8000-000000000046
+          day: '2026-07-11'
+          kind: received
+          amountCents: 75000
+          activity: milk
+          category: Acerto de leite
+          dueOn: '2026-07-10'
+          remainingCents: 0
+        - id: 12345678-0000-4000-8000-000000000049
+          version: 1
+          originId: 12345678-0000-4000-8000-000000000047
+          day: '2026-07-20'
+          kind: received
+          amountCents: 50000
+          activity: milk
+          category: Acerto de leite
+          dueOn: '2026-07-20'
+          remainingCents: 0
+    CostTotals:
+      type: object
+      additionalProperties: false
+      required: [coffeeCents, beefCents, milkCents, generalCents, totalCents]
+      properties:
+        coffeeCents: {$ref: '#/components/schemas/Cents'}
+        beefCents: {$ref: '#/components/schemas/Cents'}
+        milkCents: {$ref: '#/components/schemas/Cents'}
+        generalCents: {$ref: '#/components/schemas/Cents'}
+        totalCents: {$ref: '#/components/schemas/Cents'}
+      examples:
+        - coffeeCents: 180000
+          beefCents: 90000
+          milkCents: 60000
+          generalCents: 30000
+          totalCents: 360000
+    FinanceQuery:
+      type: object
+      description: Cada linha entra no período por uma data só. Sem kind, vale o day da linha. Os totais seguem período,
+        atividade e categoria, e não mudam com kind nem com a página. A pagar e a receber contam pelo dia do fato,
+        e pelo vencimento só com kind due.
+      additionalProperties: false
+      required: [from, to]
+      properties:
+        cursor: {$ref: '#/components/schemas/Cursor'}
+        limit: {type: integer, minimum: 1, maximum: 50}
+        from: {$ref: '#/components/schemas/Day'}
+        to: {$ref: '#/components/schemas/Day'}
+        activity:
+          $ref: '#/components/schemas/Center'
+          description: Deixa de fora as linhas com activity nula, como compra, investimento e título de gasto dividido.
+        category: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+        kind:
+          type: string
+          enum: [cost, expense, cash, due, purchase]
+          description: cost traz cost e use, pelo dia do gasto ou do uso. expense traz cost, purchase e investment,
+            pelo dia do gasto. purchase, pelo dia da compra. due traz payable e receivable em aberto, pelo vencimento.
+            cash traz paid e received, pelo dia da baixa.
+    FinancePage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor, costs, expensesByCategory, paidCents, receivedCents, payableCents, receivableCents,
+        investmentCents, asOf]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/BalanceLine'}
+          maxItems: 50
+        nextCursor:
+          anyOf:
+            - {$ref: '#/components/schemas/Cursor'}
+            - {type: 'null'}
+        costs: {$ref: '#/components/schemas/CostTotals'}
+        expensesByCategory:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [category, amountCents]
+            properties:
+              category: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+              amountCents: {$ref: '#/components/schemas/Cents'}
+        paidCents: {$ref: '#/components/schemas/Cents'}
+        receivedCents: {$ref: '#/components/schemas/Cents'}
+        payableCents: {$ref: '#/components/schemas/Cents'}
+        receivableCents: {$ref: '#/components/schemas/Cents'}
+        investmentCents:
+          $ref: '#/components/schemas/Cents'
+          description: Investimentos do período. Não entram em costs nem em expensesByCategory.
+        asOf: {$ref: '#/components/schemas/Instant'}
+    LotDefinition:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [product, unit]
+          properties:
+            product:
+              type: string
+              enum: [coffee]
+            unit:
+              type: string
+              enum: [kgHarvest, bag60kg]
+            plot: {type: string, minLength: 1, maxLength: 60, pattern: \S}
+            crop: {type: string, minLength: 1, maxLength: 40, pattern: \S}
+            quality: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+        - type: object
+          additionalProperties: false
+          required: [product, unit, category, eligibleHeads, weight]
+          properties:
+            product:
+              type: string
+              enum: [beef]
+            unit:
+              type: string
+              enum: [head]
+            category: {type: string, minLength: 1, maxLength: 60, pattern: \S}
+            eligibleHeads:
+              anyOf:
+                - {$ref: '#/components/schemas/Heads'}
+                - {type: 'null'}
+            weight:
+              anyOf:
+                - {$ref: '#/components/schemas/Weight'}
+                - {type: 'null'}
+        - type: object
+          additionalProperties: false
+          required: [product, unit]
+          properties:
+            product:
+              type: string
+              enum: [milk]
+            unit:
+              type: string
+              enum: [litre]
+    Opening:
+      type: object
+      description: Abertura opcional, na unidade do lote. Nunca produção ou receita.
+      additionalProperties: false
+      required: [day, quantity, unit]
+      properties:
+        day: {$ref: '#/components/schemas/Day'}
+        quantity: {$ref: '#/components/schemas/Quantity'}
+        unit: {$ref: '#/components/schemas/StockUnit'}
+      if:
+        properties:
+          unit:
+            const: head
+        required: [unit]
+      then:
+        properties:
+          quantity: {$ref: '#/components/schemas/StockCount'}
+    LotInput:
+      type: object
+      additionalProperties: false
+      required: [label, definition]
+      properties:
+        label: {type: string, minLength: 1, maxLength: 60, pattern: \S}
+        definition: {$ref: '#/components/schemas/LotDefinition'}
+        opening: {$ref: '#/components/schemas/Opening'}
+        market: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+    Lot:
+      type: object
+      description: Apenas quantidades na unidade do lote. Sem base, manter campos desconhecidos como null. Disponibilidade
+        exclui processamento e animais inelegíveis.
+      additionalProperties: false
+      required: [id, version, label, definition, opening, physical, reserved, free, availableToSell, asOf]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        version: {$ref: '#/components/schemas/Version'}
+        label: {type: string, minLength: 1, maxLength: 60, pattern: \S}
+        definition: {$ref: '#/components/schemas/LotDefinition'}
+        opening:
+          anyOf:
+            - {$ref: '#/components/schemas/Opening'}
+            - {type: 'null'}
+        physical:
+          anyOf:
+            - {$ref: '#/components/schemas/Quantity'}
+            - {type: 'null'}
+        reserved: {$ref: '#/components/schemas/Quantity'}
+        free:
+          anyOf:
+            - {$ref: '#/components/schemas/Quantity'}
+            - {type: 'null'}
+        availableToSell:
+          description: Nunca maior que o livre. Nulo sem saldo conhecido, e no gado também sem elegíveis informados.
+            Zero no café em processamento.
+          anyOf:
+            - {$ref: '#/components/schemas/Quantity'}
+            - {type: 'null'}
+        asOf: {$ref: '#/components/schemas/Instant'}
+        market:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: \S
+          description: Praça de venda conhecida. Sem praça compatível, excluir do subtotal.
+        weighedHeads:
+          $ref: '#/components/schemas/PositiveHeads'
+          description: Só no gado, cabeças da pesagem que vale em definition.weight. Na pesagem da abertura, as cabeças
+            da abertura. Ausente sem pesagem ou sem essa contagem. É o valor que a simulação repete em weighedHeads.
+      examples:
+        - id: 12345678-0000-4000-8000-000000000001
+          version: 4
+          label: Café A
+          definition:
+            product: coffee
+            unit: bag60kg
+            quality: Tipo A
+          opening:
+            day: '2026-06-01'
+            quantity: '100'
+            unit: bag60kg
+          physical: '100'
+          reserved: '20'
+          free: '80'
+          availableToSell: '80'
+          asOf: '2026-06-08T18:00:00Z'
+          market: Interior do ES
+        - id: 12345678-0000-4000-8000-000000000041
+          version: 1
+          label: Café B
+          definition:
+            product: coffee
+            unit: bag60kg
+            quality: Tipo A
+          opening:
+            day: '2026-06-01'
+            quantity: '10'
+            unit: bag60kg
+          physical: '10'
+          reserved: '0'
+          free: '10'
+          availableToSell: '10'
+          asOf: '2026-06-08T18:00:00Z'
+          market: Interior do ES
+        - id: 12345678-0000-4000-8000-000000000042
+          version: 1
+          label: Café C
+          definition:
+            product: coffee
+            unit: bag60kg
+            quality: Tipo B
+          opening:
+            day: '2026-06-01'
+            quantity: '15'
+            unit: bag60kg
+          physical: '15'
+          reserved: '0'
+          free: '15'
+          availableToSell: '15'
+          asOf: '2026-06-08T18:00:00Z'
+          market: Interior do ES
+    LotEdit:
+      type: object
+      description: Ao menos um entre market e quality.
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        market: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+        quality: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+        reason:
+          type: string
+          description: Sem privacidade, porque o histórico guarda o valor antigo.
+          enum: [wrong_unit, wrong_quantity, wrong_date, wrong_destination, wrong_value, wrong_text, missing_data,
+            duplicate, mismatch, other]
+      if:
+        not:
+          required: [market]
+      then:
+        required: [quality]
+      examples:
+        - expectedVersion: 1
+          market: Interior do ES
+          quality: Tipo A
+        - expectedVersion: 2
+          market: Interior do ES
+          reason: wrong_text
+    LotPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Lot'}
+          maxItems: 50
+        nextCursor:
+          anyOf:
+            - {$ref: '#/components/schemas/Cursor'}
+            - {type: 'null'}
+    StockCorrection:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [expectedVersion, kind, opening]
+          properties:
+            expectedVersion: {$ref: '#/components/schemas/Version'}
+            kind:
+              type: string
+              enum: [opening]
+            opening: {$ref: '#/components/schemas/Opening'}
+        - type: object
+          additionalProperties: false
+          required: [expectedVersion, day, kind, quantity, unit, reason]
+          properties:
+            expectedVersion: {$ref: '#/components/schemas/Version'}
+            day: {$ref: '#/components/schemas/Day'}
+            kind:
+              type: string
+              enum: [loss, exit, increase, decrease]
+            quantity: {$ref: '#/components/schemas/PositiveQuantity'}
+            unit: {$ref: '#/components/schemas/StockUnit'}
+            reason: {$ref: '#/components/schemas/Reason'}
+          if:
+            properties:
+              unit:
+                const: head
+            required: [unit]
+          then:
+            properties:
+              quantity: {$ref: '#/components/schemas/StockCount'}
+        - type: object
+          additionalProperties: false
+          required: [expectedVersion, day, kind, quantity, unit, toLotId, toVersion, reason]
+          properties:
+            expectedVersion: {$ref: '#/components/schemas/Version'}
+            day: {$ref: '#/components/schemas/Day'}
+            kind:
+              type: string
+              enum: [transfer]
+            quantity: {$ref: '#/components/schemas/PositiveQuantity'}
+            unit: {$ref: '#/components/schemas/StockUnit'}
+            toLotId: {$ref: '#/components/schemas/Id'}
+            toVersion: {$ref: '#/components/schemas/Version'}
+            reason: {$ref: '#/components/schemas/Reason'}
+          if:
+            properties:
+              unit:
+                const: head
+            required: [unit]
+          then:
+            properties:
+              quantity: {$ref: '#/components/schemas/StockCount'}
+        - type: object
+          additionalProperties: false
+          required: [expectedVersion, day, kind, eligibleHeads, reason]
+          properties:
+            expectedVersion: {$ref: '#/components/schemas/Version'}
+            day: {$ref: '#/components/schemas/Day'}
+            kind:
+              type: string
+              enum: [eligible]
+            eligibleHeads: {$ref: '#/components/schemas/Heads'}
+            reason: {$ref: '#/components/schemas/Reason'}
+    StockLine:
+      type: object
+      description: Só para a gestão. A linha eligible muda só os elegíveis, com direction none e quantity 0. As
+        outras nunca usam none. Toda linha que muda os elegíveis traz eligibleBefore e eligibleAfter, inclusive a
+        saída que os baixa, sem segunda linha. As demais não trazem nenhum dos dois.
+      additionalProperties: false
+      required: [id, originId, day, kind, direction, quantity, unit, reason, physicalAfter, reservedAfter]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        originId: {$ref: '#/components/schemas/Id'}
+        day: {$ref: '#/components/schemas/Day'}
+        kind:
+          type: string
+          enum: [opening, production, purchase, consumption, loss, exit, transfer, adjustment, reservation, release,
+            delivery, processing, eligible]
+        direction:
+          type: string
+          enum: [in, out, hold, release, none]
+        quantity: {$ref: '#/components/schemas/Quantity'}
+        unit: {$ref: '#/components/schemas/StockUnit'}
+        reason:
+          description: buyer_withdrew só aparece na liberação da reserva.
+          anyOf:
+            - {$ref: '#/components/schemas/SaleEndReason'}
+            - {type: 'null'}
+        physicalAfter:
+          anyOf:
+            - {$ref: '#/components/schemas/Quantity'}
+            - {type: 'null'}
+        reservedAfter: {$ref: '#/components/schemas/Quantity'}
+        eligibleBefore:
+          description: Nulo quando ainda não havia elegíveis informados.
+          anyOf:
+            - {$ref: '#/components/schemas/Heads'}
+            - {type: 'null'}
+        eligibleAfter: {$ref: '#/components/schemas/Heads'}
+        otherLot:
+          type: object
+          description: A outra ponta da transferência ou do beneficiamento, presente nas duas linhas. Nome atual do
+            lote.
+          additionalProperties: false
+          required: [id, label]
+          properties:
+            id: {$ref: '#/components/schemas/Id'}
+            label: {type: string, minLength: 1, maxLength: 60, pattern: \S}
+      dependentRequired:
+        eligibleBefore: [eligibleAfter]
+        eligibleAfter: [eligibleBefore]
+      if:
+        properties:
+          kind:
+            const: eligible
+        required: [kind]
+      then:
+        properties:
+          direction: {const: none}
+          quantity: {const: '0'}
+        required: [eligibleBefore, eligibleAfter]
+      else:
+        properties:
+          direction: {enum: [in, out, hold, release]}
+      allOf:
+        - if:
+            properties:
+              reason: {const: buyer_withdrew}
+          then:
+            properties:
+              kind: {const: release}
+    Collection:
+      type: object
+      additionalProperties: false
+      required: [id, version, lotId, day, collectedLitres, acceptedLitres, disputedLitres, status, saleId, originId]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        version: {$ref: '#/components/schemas/Version'}
+        lotId: {$ref: '#/components/schemas/Id'}
+        day: {$ref: '#/components/schemas/Day'}
+        collectedLitres: {$ref: '#/components/schemas/Quantity'}
+        acceptedLitres:
+          anyOf:
+            - {$ref: '#/components/schemas/Quantity'}
+            - {type: 'null'}
+        disputedLitres:
+          description: Calculado pelo servidor. Nulo sem aceite, retirado menos aceito em discussão, 0 depois de
+            resolver.
+          anyOf:
+            - {$ref: '#/components/schemas/Quantity'}
+            - {type: 'null'}
+        status:
+          type: string
+          enum: [pending, disputed, resolved]
+        saleId:
+          anyOf:
+            - {$ref: '#/components/schemas/Id'}
+            - {type: 'null'}
+        originId:
+          $ref: '#/components/schemas/Id'
+          description: Apontamento que deu origem à coleta. Aceite do leite não muda esse apontamento.
+      examples:
+        - id: 12345678-0000-4000-8000-000000000003
+          version: 2
+          lotId: 12345678-0000-4000-8000-000000000004
+          day: '2026-06-08'
+          collectedLitres: '500'
+          acceptedLitres: '495'
+          disputedLitres: '5'
+          status: disputed
+          saleId: null
+          originId: 12345678-0000-4000-8000-000000000050
+    MilkAcceptance:
+      type: object
+      description: Aceite limitado à coleta. Resolver diferença não devolve volume ao tanque.
+      additionalProperties: false
+      required: [expectedVersion, acceptedLitres, decision, reason]
+      properties:
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        acceptedLitres: {$ref: '#/components/schemas/Quantity'}
+        decision:
+          type: string
+          enum: [dispute, resolve]
+        reason: {$ref: '#/components/schemas/Reason'}
+    Price:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [product, unit, unitPriceCents]
+          properties:
+            product:
+              type: string
+              enum: [coffee]
+            unit:
+              type: string
+              enum: [bag60kg]
+            unitPriceCents: {$ref: '#/components/schemas/PositiveCents'}
+        - type: object
+          additionalProperties: false
+          required: [product, unit, unitPriceCents]
+          properties:
+            product:
+              type: string
+              enum: [beef]
+            unit:
+              type: string
+              enum: [head, kgLive, arroba]
+            unitPriceCents: {$ref: '#/components/schemas/PositiveCents'}
+        - type: object
+          additionalProperties: false
+          required: [product, unit, unitPriceCents]
+          properties:
+            product:
+              type: string
+              enum: [milk]
+            unit:
+              type: string
+              enum: [litre]
+            unitPriceCents: {$ref: '#/components/schemas/PositiveCents'}
+      examples:
+        - product: coffee
+          unit: bag60kg
+          unitPriceCents: 83000
+        - product: coffee
+          unit: bag60kg
+          unitPriceCents: 84000
+        - product: coffee
+          unit: bag60kg
+          unitPriceCents: 82500
+        - product: beef
+          unit: head
+          unitPriceCents: 525000
+        - product: beef
+          unit: kgLive
+          unitPriceCents: 1170
+        - product: beef
+          unit: arroba
+          unitPriceCents: 34000
+        - product: milk
+          unit: litre
+          unitPriceCents: 250
+    Charge:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status:
+              type: string
+              enum: [included, unknown, none]
+        - type: object
+          additionalProperties: false
+          required: [status, amountCents]
+          properties:
+            status:
+              type: string
+              enum: [extra]
+            amountCents: {$ref: '#/components/schemas/PositiveCents'}
+    Commission:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status:
+              type: string
+              enum: [included, unknown, none]
+        - type: object
+          additionalProperties: false
+          required: [status, rateBps]
+          properties:
+            status:
+              type: string
+              enum: [extra]
+            rateBps: {type: integer, minimum: 1, maximum: 10000}
+    Adjustment:
+      type: object
+      description: Não repetir frete, comissão ou outro desconto.
+      additionalProperties: false
+      required: [label, charge]
+      properties:
+        label: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+        charge: {$ref: '#/components/schemas/Charge'}
+    QuoteInput:
+      oneOf:
+        - type: object
+          description: Registro manual permitido. Sem comprador ou promessa de venda. Rejeitar validade anterior
+            à data da cotação.
+          additionalProperties: false
+          required: [source, market, quotedOn, validThrough, category, price, conditions, kind]
+          properties:
+            source: {type: string, minLength: 1, maxLength: 100, pattern: \S}
+            market: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+            quotedOn: {$ref: '#/components/schemas/Day'}
+            validThrough:
+              anyOf:
+                - {$ref: '#/components/schemas/Day'}
+                - {type: 'null'}
+              description: Sem validade verificável, permitir somente hipótese identificada.
+            category: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+            price: {$ref: '#/components/schemas/Price'}
+            conditions: {type: string, minLength: 1, maxLength: 300, pattern: \S}
+            kind:
+              type: string
+              enum: [reference]
+            consultedAt:
+              $ref: '#/components/schemas/Instant'
+              description: Se omitida, adotar a hora de chegada à gestão.
+            quality:
+              type: string
+              minLength: 1
+              maxLength: 80
+              pattern: \S
+              description: No conilon, usar a mesma classificação de qualidade do lote. Ausência ou divergência
+                exclui a cotação do subtotal atual.
+        - type: object
+          description: Soma da participação das parcelas = 10.000. Datas civis, sem juros. Zero e desconhecido são
+            distintos. Rejeitar validade anterior à cotação e totais de parcelas diferentes de 10.000.
+          additionalProperties: false
+          required: [source, market, quotedOn, validThrough, category, price, conditions, kind, buyerAlias, paymentSchedule,
+            freight, commission, bonusCents, discounts]
+          properties:
+            source: {type: string, minLength: 1, maxLength: 100, pattern: \S}
+            market: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+            quotedOn: {$ref: '#/components/schemas/Day'}
+            validThrough:
+              anyOf:
+                - {$ref: '#/components/schemas/Day'}
+                - {type: 'null'}
+              description: Sem validade verificável, permitir somente hipótese identificada.
+            category: {type: string, minLength: 1, maxLength: 80, pattern: \S}
+            price: {$ref: '#/components/schemas/Price'}
+            conditions: {type: string, minLength: 1, maxLength: 300, pattern: \S}
+            kind:
+              type: string
+              enum: [offer]
+            buyerAlias: {type: string, minLength: 1, maxLength: 60, pattern: \S}
+            paymentSchedule:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [dueOn, shareBps]
+                properties:
+                  dueOn: {$ref: '#/components/schemas/Day'}
+                  shareBps: {type: integer, minimum: 1, maximum: 10000}
+              maxItems: 120
+              minItems: 1
+            freight: {$ref: '#/components/schemas/Charge'}
+            commission: {$ref: '#/components/schemas/Commission'}
+            bonusCents:
+              anyOf:
+                - {$ref: '#/components/schemas/Cents'}
+                - {type: 'null'}
+              description: Bônus adicional em centavos. Zero para nenhum ou já incluído nas condições, null para
+                desconhecido.
+            discounts:
+              type: array
+              items: {$ref: '#/components/schemas/Adjustment'}
+              maxItems: 20
+            consultedAt:
+              $ref: '#/components/schemas/Instant'
+              description: Se omitida, adotar a hora de chegada à gestão.
+            quality:
+              type: string
+              minLength: 1
+              maxLength: 80
+              pattern: \S
+              description: No conilon, usar a mesma classificação de qualidade do lote. Ausência ou divergência
+                exclui a cotação do subtotal atual.
+            bonusStatus:
+              type: string
+              enum: [included, none, extra, unknown]
+              description: Se informado, deve corresponder ao valor. Só extra soma o bônus uma vez.
+      examples:
+        - source: Referência fictícia ES
+          market: Interior do ES
+          quotedOn: '2026-06-08'
+          validThrough: '2026-06-08'
+          category: Conilon beneficiado
+          conditions: Lote A, mesma qualidade
+          consultedAt: '2026-06-08T18:00:00Z'
+          kind: reference
+          price:
+            product: coffee
+            unit: bag60kg
+            unitPriceCents: 83000
+          quality: Tipo A
+        - source: Oferta fictícia
+          market: Interior do ES
+          quotedOn: '2026-06-08'
+          validThrough: '2026-06-08'
+          category: Conilon beneficiado
+          conditions: Lote A, mesma qualidade
+          consultedAt: '2026-06-08T18:00:00Z'
+          kind: offer
+          buyerAlias: A
+          price:
+            product: coffee
+            unit: bag60kg
+            unitPriceCents: 84000
+          paymentSchedule:
+            - dueOn: '2026-07-08'
+              shareBps: 10000
+          freight:
+            status: extra
+            amountCents: 160000
+          commission:
+            status: extra
+            rateBps: 100
+          bonusCents: 0
+          discounts: []
+          quality: Tipo A
+          bonusStatus: none
+        - source: Oferta fictícia
+          market: Interior do ES
+          quotedOn: '2026-06-08'
+          validThrough: '2026-06-08'
+          category: Conilon beneficiado
+          conditions: Lote A, mesma qualidade
+          consultedAt: '2026-06-08T18:00:00Z'
+          kind: offer
+          buyerAlias: B
+          price:
+            product: coffee
+            unit: bag60kg
+            unitPriceCents: 82500
+          paymentSchedule:
+            - dueOn: '2026-06-10'
+              shareBps: 10000
+          freight:
+            status: none
+          commission:
+            status: none
+          bonusCents: 0
+          discounts: []
+          quality: Tipo A
+          bonusStatus: none
+    Quote:
+      type: object
+      description: Registro imutável. Nova oferta recebe novo ID. Sem validade confirmada, indicar unverified e
+        permitir apenas hipótese datada. O estado da cotação avalia a data. A compatibilidade com o lote é avaliada
+        na comparação.
+      additionalProperties: false
+      required: [id, data, state, consultedAt]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        data: {$ref: '#/components/schemas/QuoteInput'}
+        state:
+          type: string
+          enum: [valid, expired, future, unverified]
+          description: Conferir data efetiva. Destacar a data anterior mesmo se dentro da validade.
+        consultedAt:
+          $ref: '#/components/schemas/Instant'
+          description: Instante da consulta feita pelo gestor. Preservar separado da data de cotação e da entrada
+            no histórico.
+      examples:
+        - id: 12345678-0000-4000-8000-000000000010
+          data:
+            source: Referência fictícia ES
+            market: Interior do ES
+            quotedOn: '2026-06-08'
+            validThrough: '2026-06-08'
+            category: Conilon beneficiado
+            conditions: Lote A, mesma qualidade
+            consultedAt: '2026-06-08T18:00:00Z'
+            kind: reference
+            price:
+              product: coffee
+              unit: bag60kg
+              unitPriceCents: 83000
+            quality: Tipo A
+          state: valid
+          consultedAt: '2026-06-08T18:00:00Z'
+        - id: 12345678-0000-4000-8000-000000000040
+          data:
+            source: Referência fictícia ES
+            market: Interior do ES
+            quotedOn: '2026-06-08'
+            validThrough: null
+            category: Conilon beneficiado
+            conditions: Lote A, mesma qualidade
+            consultedAt: '2026-06-09T14:00:00Z'
+            kind: reference
+            price:
+              product: coffee
+              unit: bag60kg
+              unitPriceCents: 83000
+            quality: Tipo A
+          state: unverified
+          consultedAt: '2026-06-09T14:00:00Z'
+      if:
+        properties:
+          data:
+            properties:
+              validThrough: {type: 'null'}
+            required: [validThrough]
+      then:
+        properties:
+          state:
+            const: unverified
+    QuotePage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor, asOf]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Quote'}
+          maxItems: 50
+        nextCursor:
+          anyOf:
+            - {$ref: '#/components/schemas/Cursor'}
+            - {type: 'null'}
+        asOf: {$ref: '#/components/schemas/Instant'}
+    Subject:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [product, lotId, lotVersion, bags]
+          properties:
+            product:
+              type: string
+              enum: [coffee]
+            lotId: {$ref: '#/components/schemas/Id'}
+            lotVersion: {$ref: '#/components/schemas/Version'}
+            bags: {$ref: '#/components/schemas/PositiveQuantity'}
+        - type: object
+          additionalProperties: false
+          required: [product, heads, lotId, lotVersion]
+          properties:
+            product:
+              type: string
+              enum: [beef]
+            heads: {$ref: '#/components/schemas/PositiveHeads'}
+            lotId: {$ref: '#/components/schemas/Id'}
+            lotVersion: {$ref: '#/components/schemas/Version'}
+            weight: {$ref: '#/components/schemas/Weight'}
+            weighedHeads:
+              $ref: '#/components/schemas/PositiveHeads'
+              description: Cabeças da pesagem, só com total_live ou carcass. Ausente, o peso é o das cabeças escolhidas.
+                Menor que heads, ou com outra base, 400. Em total_live, maior que heads usa kg × heads ÷ weighedHeads,
+                em fração exata, e a tela mostra “Estimado pela média do lote” com a data da pesagem nas contas
+                por kg vivo e por arroba. Em carcass, maior que heads deixa essas contas incompletas, com weight
+                em missing, porque a carcaça não se divide.
+          dependentRequired:
+            weighedHeads: [weight]
+          if:
+            properties:
+              weight:
+                properties:
+                  basis: {enum: [sample_average, average]}
+            required: [weight]
+          then:
+            properties:
+              weighedHeads: false
+        - type: object
+          additionalProperties: false
+          required: [product, source, lotId, lotVersion, litres]
+          properties:
+            product:
+              type: string
+              enum: [milk]
+            source:
+              type: string
+              enum: [tank]
+            lotId: {$ref: '#/components/schemas/Id'}
+            lotVersion: {$ref: '#/components/schemas/Version'}
+            litres: {$ref: '#/components/schemas/PositiveQuantity'}
+        - type: object
+          description: Acerto sobre o aceito. Não reservar tanque nem efetuar nova baixa. Coleta sem aceite responde
+            200, com conta incomplete e acceptance em missing.
+          additionalProperties: false
+          required: [product, source, collectionId, collectionVersion]
+          properties:
+            product:
+              type: string
+              enum: [milk]
+            source:
+              type: string
+              enum: [accepted]
+            collectionId: {$ref: '#/components/schemas/Id'}
+            collectionVersion: {$ref: '#/components/schemas/Version'}
+    Candidate:
+      type: object
+      description: Rendimento só para arroba estimada pelo peso vivo. Com carcaça pesada, café ou leite, 400,
+        também em referenceYieldBps.
+      additionalProperties: false
+      required: [offerId]
+      properties:
+        offerId: {$ref: '#/components/schemas/Id'}
+        yieldBps: {type: integer, minimum: 1, maximum: 10000}
+    Comparison:
+      description: Um lote por consulta. Para cotação sem oferta enviar referenceId e offers vazio. Sem referência,
+        exigir de uma a três ofertas. Comparar a mesma quantidade e base física sem reservar. A mesma oferta
+        duas vezes, 400. asOf é o dia consultado, e a validade das cotações vale por ele. O saldo é sempre o atual.
+      examples:
+        - subject:
+            product: coffee
+            lotId: 12345678-0000-4000-8000-000000000001
+            lotVersion: 4
+            bags: '80'
+          asOf: '2026-06-08'
+          referenceId: 12345678-0000-4000-8000-000000000010
+          offers:
+            - offerId: 12345678-0000-4000-8000-000000000011
+            - offerId: 12345678-0000-4000-8000-000000000012
+        - subject:
+            product: beef
+            lotId: 12345678-0000-4000-8000-000000000002
+            lotVersion: 3
+            heads: 12
+            weight:
+              basis: total_live
+              kg: '5400'
+              weighedOn: '2026-06-08'
+          asOf: '2026-06-08'
+          offers:
+            - offerId: 12345678-0000-4000-8000-000000000013
+            - offerId: 12345678-0000-4000-8000-000000000014
+            - offerId: 12345678-0000-4000-8000-000000000015
+              yieldBps: 5200
+        - subject:
+            product: milk
+            source: accepted
+            collectionId: 12345678-0000-4000-8000-000000000003
+            collectionVersion: 2
+          asOf: '2026-06-08'
+          offers:
+            - offerId: 12345678-0000-4000-8000-000000000016
+        - subject:
+            product: coffee
+            lotId: 12345678-0000-4000-8000-000000000001
+            lotVersion: 4
+            bags: '80'
+          asOf: '2026-06-08'
+          referenceId: 12345678-0000-4000-8000-000000000010
+          offers: []
+        - subject:
+            product: coffee
+            lotId: 12345678-0000-4000-8000-000000000041
+            lotVersion: 1
+            bags: '10'
+          asOf: '2026-06-08'
+          referenceId: 12345678-0000-4000-8000-000000000010
+          offers: []
+        - subject:
+            product: coffee
+            lotId: 12345678-0000-4000-8000-000000000042
+            lotVersion: 1
+            bags: '15'
+          asOf: '2026-06-08'
+          referenceId: 12345678-0000-4000-8000-000000000010
+          offers: []
+        - subject:
+            product: coffee
+            lotId: 12345678-0000-4000-8000-000000000001
+            lotVersion: 4
+            bags: '80'
+          asOf: '2026-06-09'
+          referenceId: 12345678-0000-4000-8000-000000000040
+          offers: []
+      oneOf:
+        - type: object
+          additionalProperties: false
+          properties:
+            subject: {$ref: '#/components/schemas/Subject'}
+            referenceId: {$ref: '#/components/schemas/Id'}
+            referenceYieldBps: {type: integer, minimum: 1, maximum: 10000}
+            offers:
+              type: array
+              items: {$ref: '#/components/schemas/Candidate'}
+              maxItems: 3
+              minItems: 0
+            asOf: {$ref: '#/components/schemas/Day'}
+          required: [subject, offers, asOf, referenceId]
+        - type: object
+          additionalProperties: false
+          required: [subject, offers, asOf]
+          properties:
+            subject: {$ref: '#/components/schemas/Subject'}
+            offers:
+              type: array
+              items: {$ref: '#/components/schemas/Candidate'}
+              maxItems: 3
+              minItems: 1
+            asOf: {$ref: '#/components/schemas/Day'}
+    Missing:
+      type: string
+      enum: [opening, eligible, quantity, unit, quality, weight, yield, freight, commission, discount, bonus, acceptance,
+        price, validity, balance, market, category, product]
+    Estimate:
+      type: object
+      description: Quantidade exibida arredondada a três casas. Cálculo usa a razão exata. Campos sem base são null.
+        Negativo não cria parcela a receber. estimate é a conta completa. hypothesis é a conta completa com preço
+        fora da validade em asOf, sem validade ou de dia posterior. A tela mostra Hipótese e a data do preço,
+        que é quotedOn da oferta, imutável. incomplete é a conta com lacuna, com o líquido em aberto, e vale mais
+        que hypothesis. Se o preço também estiver fora da validade, validity acompanha a lacuna em missing. Encargo
+        desconhecido deixa nulo só o próprio campo e o líquido, com freight, commission, discount ou bonus em
+        missing. Incluído ou nenhum é 0. Produto, unidade, praça ou qualidade incompatível deixa todos os valores
+        nulos. Categoria só se compara no gado, qualidade só no café.
+      additionalProperties: false
+      required: [offerId, status, pricedQuantity, unit, grossCents, bonusCents, freightCents, commissionCents, discountCents,
+        netCents, expected, missing]
+      properties:
+        offerId: {$ref: '#/components/schemas/Id'}
+        status:
+          type: string
+          enum: [estimate, hypothesis, incomplete]
+        pricedQuantity:
+          anyOf:
+            - {$ref: '#/components/schemas/Quantity'}
+            - {type: 'null'}
+        unit: {$ref: '#/components/schemas/Unit'}
+        grossCents:
+          anyOf:
+            - {$ref: '#/components/schemas/Cents'}
+            - {type: 'null'}
+        bonusCents:
+          anyOf:
+            - {$ref: '#/components/schemas/Cents'}
+            - {type: 'null'}
+        freightCents:
+          anyOf:
+            - {$ref: '#/components/schemas/Cents'}
+            - {type: 'null'}
+        commissionCents:
+          anyOf:
+            - {$ref: '#/components/schemas/Cents'}
+            - {type: 'null'}
+        discountCents:
+          anyOf:
+            - {$ref: '#/components/schemas/Cents'}
+            - {type: 'null'}
+        netCents:
+          anyOf:
+            - {type: integer, minimum: -9007199254740991, maximum: 9007199254740991}
+            - {type: 'null'}
+        expected:
+          type: array
+          items: {$ref: '#/components/schemas/Due'}
+          maxItems: 120
+          description: Exibir parcelas separadas quando o líquido positivo for conhecido.
+        missing:
+          type: array
+          items: {$ref: '#/components/schemas/Missing'}
+          uniqueItems: true
+        referenceMonth:
+          type: string
+          pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+          description: Mês da coleta. Sempre presente com source accepted, e só com ele.
+      if:
+        properties:
+          status: {const: incomplete}
+      then:
+        properties:
+          netCents: {type: 'null'}
+          expected: {maxItems: 0}
+          missing: {minItems: 1}
+      else:
+        properties:
+          pricedQuantity: {type: string}
+          grossCents: {type: integer}
+          bonusCents: {type: integer}
+          freightCents: {type: integer}
+          commissionCents: {type: integer}
+          discountCents: {type: integer}
+          netCents: {type: integer}
+        if:
+          properties:
+            status: {const: hypothesis}
+        then:
+          properties:
+            missing: {const: [validity]}
+        else:
+          properties:
+            missing: {maxItems: 0}
+    MarketValue:
+      type: object
+      additionalProperties: false
+      required: [referenceId, grossCents, asOf, status, missing]
+      properties:
+        referenceId: {$ref: '#/components/schemas/Id'}
+        grossCents:
+          anyOf:
+            - {$ref: '#/components/schemas/Cents'}
+            - {type: 'null'}
+        asOf: {$ref: '#/components/schemas/Day'}
+        status:
+          type: string
+          enum: [current, expired, incompatible, incomplete, future, unverified]
+        missing:
+          type: array
+          items: {$ref: '#/components/schemas/Missing'}
+          uniqueItems: true
+      description: Só current representa bruto de referência utilizável no subtotal. Uma referência incompatível
+        ou sem validade comprovada não gera bruto atual. Hipóteses ficam separadas. asOf é o dia consultado,
+        e a data do preço é quotedOn da cotação. missing traz todos os motivos. status mostra o primeiro que houver,
+        nesta ordem, incompatible, depois unverified, expired ou future, depois incomplete. Lote sem abertura
+        é incomplete com opening.
+      if:
+        properties:
+          status:
+            const: current
+      then:
+        properties:
+          grossCents: {$ref: '#/components/schemas/Cents'}
+          missing:
+            maxItems: 0
+      else:
+        properties:
+          grossCents: {type: 'null'}
+          missing:
+            minItems: 1
+      allOf:
+        - if:
+            properties:
+              status:
+                enum: [unverified, expired, future]
+          then:
+            properties:
+              missing:
+                contains:
+                  const: validity
+        - if:
+            properties:
+              status:
+                const: incompatible
+          then:
+            properties:
+              missing:
+                contains:
+                  enum: [quality, market, category, unit, product]
+    ComparisonResult:
+      type: object
+      additionalProperties: false
+      required: [subject, reference, alternatives, computedAt]
+      properties:
+        subject: {$ref: '#/components/schemas/Subject'}
+        reference:
+          anyOf:
+            - {$ref: '#/components/schemas/MarketValue'}
+            - {type: 'null'}
+        alternatives:
+          type: array
+          items: {$ref: '#/components/schemas/Estimate'}
+          maxItems: 3
+          minItems: 0
+          description: Sem oferta, vazio. O subtotal de referência permanece separado dos líquidos.
+        computedAt: {$ref: '#/components/schemas/Instant'}
+        disputedLitres:
+          $ref: '#/components/schemas/Quantity'
+          description: Só com source accepted e aceite informado. Maior que 0, a tela avisa quantos litros estão
+            em discussão, e a conta vale só para os aceitos, sem poder virar venda.
+        estimatedCarcassKg:
+          $ref: '#/components/schemas/Quantity'
+          description: Carcaça estimada em kg das cabeças do pedido, peso vivo vezes rendimento. Sai da fração exata,
+            nunca das arrobas, e só se arredonda no fim, a três casas. Presente quando o pedido traz peso vivo
+            e rendimento, em yieldBps ou só em referenceYieldBps, qualquer que seja a situação dos preços. Ausente,
+            nunca nulo, sem rendimento, sem pesagem, com carcaça pesada, em café e leite, e quando o pedido traz
+            rendimentos diferentes entre si, porque não há um peso só. Acima do limite de Quantity, 422 INVALID_STATE.
+        coverage:
+          type: object
+          additionalProperties: false
+          required: [calculated, excluded]
+          properties:
+            calculated: {type: boolean}
+            excluded:
+              type: array
+              items: {$ref: '#/components/schemas/Missing'}
+              uniqueItems: true
+          description: Situação desta referência de lote para a seleção. Contar uma vez cada lote elegível do mesmo
+            produto e data. Não somar ofertas alternativas. Na presença de referência preencher este campo, inclusive
+            na exclusão.
+          if:
+            properties:
+              calculated:
+                const: true
+          then:
+            properties:
+              excluded:
+                maxItems: 0
+          else:
+            properties:
+              excluded:
+                minItems: 1
+      examples:
+        - subject:
+            product: coffee
+            lotId: 12345678-0000-4000-8000-000000000001
+            lotVersion: 4
+            bags: '80'
+          reference:
+            referenceId: 12345678-0000-4000-8000-000000000010
+            grossCents: 6640000
+            asOf: '2026-06-08'
+            status: current
+            missing: []
+          alternatives:
+            - offerId: 12345678-0000-4000-8000-000000000011
+              status: estimate
+              unit: bag60kg
+              pricedQuantity: '80'
+              grossCents: 6720000
+              freightCents: 160000
+              commissionCents: 67200
+              bonusCents: 0
+              discountCents: 0
+              netCents: 6492800
+              expected:
+                - dueOn: '2026-07-08'
+                  amountCents: 6492800
+              missing: []
+            - offerId: 12345678-0000-4000-8000-000000000012
+              status: estimate
+              unit: bag60kg
+              pricedQuantity: '80'
+              grossCents: 6600000
+              freightCents: 0
+              commissionCents: 0
+              bonusCents: 0
+              discountCents: 0
+              netCents: 6600000
+              expected:
+                - dueOn: '2026-06-10'
+                  amountCents: 6600000
+              missing: []
+          computedAt: '2026-06-08T19:00:00Z'
+          coverage:
+            calculated: true
+            excluded: []
+        - subject:
+            product: beef
+            lotId: 12345678-0000-4000-8000-000000000002
+            lotVersion: 3
+            heads: 12
+            weight:
+              basis: total_live
+              kg: '5400'
+              weighedOn: '2026-06-08'
+          reference: null
+          alternatives:
+            - offerId: 12345678-0000-4000-8000-000000000013
+              status: estimate
+              unit: head
+              pricedQuantity: '12'
+              grossCents: 6300000
+              freightCents: 0
+              commissionCents: 0
+              bonusCents: 0
+              discountCents: 0
+              netCents: 6300000
+              expected:
+                - dueOn: '2026-06-10'
+                  amountCents: 6300000
+              missing: []
+            - offerId: 12345678-0000-4000-8000-000000000014
+              status: estimate
+              unit: kgLive
+              pricedQuantity: '5400'
+              grossCents: 6318000
+              freightCents: 0
+              commissionCents: 0
+              bonusCents: 0
+              discountCents: 0
+              netCents: 6318000
+              expected:
+                - dueOn: '2026-06-10'
+                  amountCents: 6318000
+              missing: []
+            - offerId: 12345678-0000-4000-8000-000000000015
+              status: estimate
+              unit: arroba
+              pricedQuantity: '187.2'
+              grossCents: 6364800
+              freightCents: 60000
+              commissionCents: 0
+              bonusCents: 0
+              discountCents: 0
+              netCents: 6304800
+              expected:
+                - dueOn: '2026-06-10'
+                  amountCents: 6304800
+              missing: []
+          computedAt: '2026-06-08T19:00:00Z'
+        - subject:
+            product: milk
+            source: accepted
+            collectionId: 12345678-0000-4000-8000-000000000003
+            collectionVersion: 2
+          reference: null
+          alternatives:
+            - offerId: 12345678-0000-4000-8000-000000000016
+              status: estimate
+              unit: litre
+              pricedQuantity: '495'
+              grossCents: 123750
+              freightCents: 0
+              commissionCents: 0
+              bonusCents: 4950
+              discountCents: 2500
+              netCents: 126200
+              expected:
+                - dueOn: '2026-07-10'
+                  amountCents: 126200
+              missing: []
+              referenceMonth: 2026-06
+          computedAt: '2026-06-08T19:00:00Z'
+        - subject:
+            product: coffee
+            lotId: 12345678-0000-4000-8000-000000000001
+            lotVersion: 4
+            bags: '80'
+          reference:
+            referenceId: 12345678-0000-4000-8000-000000000010
+            grossCents: 6640000
+            asOf: '2026-06-08'
+            status: current
+            missing: []
+          alternatives: []
+          computedAt: '2026-06-08T19:00:00Z'
+          coverage:
+            calculated: true
+            excluded: []
+        - subject:
+            product: coffee
+            lotId: 12345678-0000-4000-8000-000000000041
+            lotVersion: 1
+            bags: '10'
+          reference:
+            referenceId: 12345678-0000-4000-8000-000000000010
+            grossCents: 830000
+            asOf: '2026-06-08'
+            status: current
+            missing: []
+          alternatives: []
+          computedAt: '2026-06-08T19:00:00Z'
+          coverage:
+            calculated: true
+            excluded: []
+        - subject:
+            product: coffee
+            lotId: 12345678-0000-4000-8000-000000000042
+            lotVersion: 1
+            bags: '15'
+          reference:
+            referenceId: 12345678-0000-4000-8000-000000000010
+            grossCents: null
+            asOf: '2026-06-08'
+            status: incompatible
+            missing: [quality]
+          alternatives: []
+          computedAt: '2026-06-08T19:00:00Z'
+          coverage:
+            calculated: false
+            excluded: [quality]
+        - subject:
+            product: coffee
+            lotId: 12345678-0000-4000-8000-000000000001
+            lotVersion: 4
+            bags: '80'
+          reference:
+            referenceId: 12345678-0000-4000-8000-000000000040
+            grossCents: null
+            asOf: '2026-06-09'
+            status: unverified
+            missing: [validity]
+          alternatives: []
+          computedAt: '2026-06-09T19:00:00Z'
+          coverage:
+            calculated: false
+            excluded: [validity]
+      description: Sem ofertas, alternatives vazio e só o bruto de referência. Para seleção de vários lotes, consultar
+        cada um uma vez, separar por produto e dia e exibir cobertura sobre a seleção. Excluir incompletos e hipóteses
+        do subtotal. A lista de exclusões repete os motivos de reference.missing. Sem referência, omitir coverage.
+      if:
+        properties:
+          alternatives:
+            maxItems: 0
+        required: [alternatives]
+      then:
+        properties:
+          reference: {$ref: '#/components/schemas/MarketValue'}
+      allOf:
+        - if:
+            properties:
+              reference: {type: object}
+          then:
+            required: [coverage]
+            if:
+              properties:
+                reference:
+                  properties:
+                    status:
+                      const: current
+            then:
+              properties:
+                coverage:
+                  properties:
+                    calculated:
+                      const: true
+            else:
+              properties:
+                coverage:
+                  properties:
+                    calculated:
+                      const: false
+          else:
+            not:
+              required: [coverage]
+        - if:
+            required: [estimatedCarcassKg]
+          then:
+            properties:
+              subject:
+                required: [weight]
+                properties:
+                  weight:
+                    properties:
+                      basis:
+                        enum: [total_live, sample_average, average]
+    CommitSale:
+      type: object
+      description: Conferir pela oferta imutável, saldo, unidade, quantidade, validade, parcelas e líquido sob trava.
+        Recusar divergência ou hipótese. Aceite resolvido de leite não cria reserva.
+      additionalProperties: false
+      required: [subject, candidate, agreedNetCents, day, expectedPayments]
+      properties:
+        subject: {$ref: '#/components/schemas/Subject'}
+        candidate: {$ref: '#/components/schemas/Candidate'}
+        agreedNetCents: {$ref: '#/components/schemas/PositiveCents'}
+        day: {$ref: '#/components/schemas/Day'}
+        expectedPayments:
+          type: array
+          items: {$ref: '#/components/schemas/Due'}
+          maxItems: 120
+          minItems: 1
+    Sale:
+      type: object
+      additionalProperties: false
+      required: [id, version, day, subject, offer, original, state, reservedRemaining, delivered, settledCents,
+        receivedCents, settlement, settlementDeltaCents, deliveredCarcassKg, settlementId, ended]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        version: {$ref: '#/components/schemas/Version'}
+        day: {$ref: '#/components/schemas/Day'}
+        subject: {$ref: '#/components/schemas/Subject'}
+        offer: {$ref: '#/components/schemas/Quote'}
+        original: {$ref: '#/components/schemas/Estimate'}
+        state:
+          type: string
+          enum: [reserved, part_delivered, delivered, settled, part_paid, paid, cancelled]
+        reservedRemaining: {$ref: '#/components/schemas/Quantity'}
+        delivered: {$ref: '#/components/schemas/Quantity'}
+        settledCents:
+          anyOf:
+            - {$ref: '#/components/schemas/Cents'}
+            - {type: 'null'}
+        receivedCents: {$ref: '#/components/schemas/Cents'}
+        settlement:
+          anyOf:
+            - {$ref: '#/components/schemas/Settlement'}
+            - {type: 'null'}
+          description: A mesma declaração conferida, com dia, parcelas, motivo e mês do leite. Nula antes do acerto.
+        settlementDeltaCents:
+          anyOf:
+            - {type: integer, minimum: -9007199254740991, maximum: 9007199254740991}
+            - {type: 'null'}
+          description: Acerto menos estimativa original em centavos, mantendo o sinal. Nula antes do acerto.
+        deliveredCarcassKg:
+          anyOf:
+            - {$ref: '#/components/schemas/Quantity'}
+            - {type: 'null'}
+        settlementId:
+          anyOf:
+            - {$ref: '#/components/schemas/Id'}
+            - {type: 'null'}
+        ended:
+          description: Cancelamento ou encerramento do restante, com o que voltou a ficar livre. Nulo se não houve.
+            Cancelar leite já coletado libera 0. Encerrada, a venda fica delivered, com reservedRemaining 0. Ao
+            lado da diferença do acerto, a tela mostra quantity como não entregue.
+          anyOf:
+            - type: object
+              additionalProperties: false
+              required: [kind, quantity, reason, actor, at]
+              properties:
+                kind:
+                  type: string
+                  enum: [cancellation, closure]
+                quantity: {$ref: '#/components/schemas/Quantity'}
+                reason: {$ref: '#/components/schemas/SaleEndReason'}
+                actor: {$ref: '#/components/schemas/Person'}
+                at: {$ref: '#/components/schemas/Instant'}
+            - {type: 'null'}
+      description: Prazos por parcela em dias civis, sem juros. Na ordem dos prazos, cada parcela é o acumulado
+        arredondado até ela menos o acumulado até a anterior, e a soma dá sempre o líquido.
+        O estado da venda é derivado das reservas, entregas, acertos e recebimentos. Reler os fatos persistidos
+        após nova autenticação. Oferta no estado da confirmação. Para leite já coletado, delivered conta só novas
+        baixas desta venda, sem repetir a coleta. Essa venda nasce no estado delivered. A diferença exige motivo. Nunca substituir a previsão original
+        pelos vencimentos do acerto.
+      examples:
+        - id: 12345678-0000-4000-8000-000000000044
+          version: 4
+          day: '2026-06-09'
+          subject:
+            product: milk
+            source: accepted
+            collectionId: 12345678-0000-4000-8000-000000000003
+            collectionVersion: 3
+          offer:
+            id: 12345678-0000-4000-8000-000000000016
+            data:
+              kind: offer
+              buyerAlias: Laticínio fictício
+              source: Oferta fictícia de junho
+              market: Interior do ES
+              category: Leite
+              conditions: Por litro aceito, sem nova coleta
+              quotedOn: '2026-06-08'
+              consultedAt: '2026-06-08T18:00:00Z'
+              validThrough: '2026-06-30'
+              price:
+                product: milk
+                unit: litre
+                unitPriceCents: 250
+              paymentSchedule:
+                - dueOn: '2026-07-10'
+                  shareBps: 10000
+              freight:
+                status: none
+              commission:
+                status: none
+              bonusCents: 4950
+              bonusStatus: extra
+              discounts:
+                - label: Desconto adicional
+                  charge:
+                    status: extra
+                    amountCents: 2500
+            state: valid
+            consultedAt: '2026-06-08T18:00:00Z'
+          original:
+            offerId: 12345678-0000-4000-8000-000000000016
+            status: estimate
+            unit: litre
+            pricedQuantity: '495'
+            grossCents: 123750
+            freightCents: 0
+            commissionCents: 0
+            bonusCents: 4950
+            discountCents: 2500
+            netCents: 126200
+            expected:
+              - dueOn: '2026-07-10'
+                amountCents: 126200
+            missing: []
+            referenceMonth: 2026-06
+          state: settled
+          reservedRemaining: '0'
+          delivered: '0'
+          settledCents: 125000
+          receivedCents: 0
+          settlement:
+            expectedVersion: 3
+            day: '2026-07-02'
+            amountCents: 125000
+            referenceMonth: 2026-06
+            reason: mismatch
+            acceptedLitres: '495'
+            installments:
+              - dueOn: '2026-07-10'
+                amountCents: 75000
+              - dueOn: '2026-07-20'
+                amountCents: 50000
+          settlementDeltaCents: -1200
+          deliveredCarcassKg: null
+          settlementId: 12345678-0000-4000-8000-000000000045
+          ended: null
+      allOf:
+        - if:
+            properties:
+              state: {const: cancelled}
+          then:
+            properties:
+              ended:
+                type: object
+                properties:
+                  kind: {const: cancellation}
+          else:
+            properties:
+              ended:
+                properties:
+                  kind: {const: closure}
+                  quantity: {$ref: '#/components/schemas/PositiveQuantity'}
+        - if:
+            properties:
+              ended: {type: object}
+          then:
+            properties:
+              reservedRemaining: {const: '0'}
+              state: {enum: [delivered, settled, part_paid, paid, cancelled]}
+        - if:
+            properties:
+              settlement: {type: object}
+          then:
+            properties:
+              settledCents: {$ref: '#/components/schemas/PositiveCents'}
+              settlementId: {$ref: '#/components/schemas/Id'}
+              settlementDeltaCents: {type: integer}
+              state:
+                enum: [settled, part_paid, paid]
+          else:
+            properties:
+              settledCents: {type: 'null'}
+              settlementId: {type: 'null'}
+              settlementDeltaCents: {type: 'null'}
+              state:
+                enum: [reserved, part_delivered, delivered, cancelled]
+        - if:
+            properties:
+              settlementDeltaCents: {type: integer, not: {const: 0}}
+          then:
+            properties:
+              settlement:
+                type: object
+                required: [reason]
+        - if:
+            properties:
+              subject:
+                properties:
+                  product:
+                    const: milk
+              settlement: {type: object}
+          then:
+            properties:
+              settlement:
+                required: [referenceMonth, acceptedLitres]
+    Delivery:
+      type: object
+      description: Baixar físico e reserva juntos. Se já registrada pela rotina vinculada, não repetir.
+      additionalProperties: false
+      required: [expectedVersion, day, quantity, unit]
+      properties:
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        day: {$ref: '#/components/schemas/Day'}
+        quantity: {$ref: '#/components/schemas/PositiveQuantity'}
+        unit:
+          type: string
+          enum: [bag60kg, head, litre]
+        acceptedLitres:
+          $ref: '#/components/schemas/Quantity'
+          description: Registra o aceite da coleta que ainda não tem. Igual ao retirado, já fica resolvido. Menor,
+            fica em discussão. Maior que o retirado ou diferente do aceite já gravado, 422 INVALID_STATE. Ausente,
+            o aceite não muda.
+        carcassKg: {$ref: '#/components/schemas/PositiveQuantity'}
+        entryId:
+          $ref: '#/components/schemas/Id'
+          description: Saída já conferida, do mesmo lote, dia e quantidade, que ainda não foi ligada a uma entrega.
+            Com ela, só a reserva baixa, porque o físico já baixou. Obrigatória no leite, porque a venda não cria
+            coleta. Apontamento pendente se liga na própria aprovação. Café não tem apontamento de saída.
+        distinctConfirmed:
+          type: boolean
+          description: Só em cabeças e sem entryId. Senão, 400. A gestão viu as saídas parecidas e diz que esta entrega
+            é outra. Sem suspeita, é aceita e não fica no histórico.
+      if:
+        properties:
+          unit:
+            const: head
+        required: [unit]
+      then:
+        properties:
+          quantity: {$ref: '#/components/schemas/StockCount'}
+      allOf:
+        - if:
+            required: [carcassKg]
+          then:
+            properties:
+              unit:
+                const: head
+        - if:
+            required: [acceptedLitres]
+          then:
+            properties:
+              unit:
+                const: litre
+        - if:
+            properties:
+              unit:
+                const: litre
+            required: [unit]
+          then:
+            required: [entryId]
+        - if:
+            required: [distinctConfirmed]
+          then:
+            properties:
+              unit:
+                const: head
+              entryId: false
+    Settlement:
+      type: object
+      description: Acerto preserva estimativa inicial e registra diferença com motivo. Mês obrigatório para leite.
+        Recebimentos separados. Somar parcelas exatamente ao valor do acerto e exigir motivo para qualquer diferença.
+        Só concluir leite após resolver a divergência do aceite.
+      additionalProperties: false
+      required: [expectedVersion, day, amountCents, installments]
+      properties:
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        day: {$ref: '#/components/schemas/Day'}
+        amountCents: {$ref: '#/components/schemas/PositiveCents'}
+        installments:
+          type: array
+          items: {$ref: '#/components/schemas/Due'}
+          maxItems: 120
+          minItems: 1
+        referenceMonth: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+        reason: {$ref: '#/components/schemas/Reason'}
+        acceptedLitres:
+          $ref: '#/components/schemas/Quantity'
+          description: Para leite, conferir volume com a coleta já aceita, sem alterar o tanque.
+        bonusCents: {$ref: '#/components/schemas/Cents'}
+        deductionsCents: {$ref: '#/components/schemas/Cents'}
+      examples:
+        - expectedVersion: 3
+          day: '2026-07-02'
+          amountCents: 125000
+          referenceMonth: 2026-06
+          reason: mismatch
+          acceptedLitres: '495'
+          installments:
+            - dueOn: '2026-07-10'
+              amountCents: 75000
+            - dueOn: '2026-07-20'
+              amountCents: 50000
+      dependentRequired:
+        acceptedLitres: [referenceMonth]
+        referenceMonth: [acceptedLitres]
+    WeatherInterval:
+      type: object
+      additionalProperties: false
+      required: [start, end, rainMm, rainChancePct, temperatureC, windMps]
+      properties:
+        start: {$ref: '#/components/schemas/Instant'}
+        end: {$ref: '#/components/schemas/Instant'}
+        rainMm:
+          anyOf:
+            - {type: number, minimum: 0}
+            - {type: 'null'}
+        rainChancePct:
+          anyOf:
+            - {type: integer, minimum: 0, maximum: 100}
+            - {type: 'null'}
+        temperatureC:
+          anyOf:
+            - {type: number}
+            - {type: 'null'}
+        windMps:
+          anyOf:
+            - {type: number, minimum: 0}
+            - {type: 'null'}
+    Forecast:
+      type: object
+      description: Próximas 24 horas e três dias, sem sobreposição. Chuva 24h desconhecida sem cobertura integral.
+        Nunca inferir probabilidade.
+      additionalProperties: false
+      required: [area, status, sample, source, credit, licenseUrl, issuedAt, checkedAt, expiresAt, rainNext24hMm,
+        rainWindow, intervals, coverage]
+      properties:
+        area:
+          type: string
+          enum: [Ecoporanga-ES]
+        status:
+          type: string
+          enum: [current, stale, unavailable]
+        sample: {type: boolean}
+        source: {type: string, minLength: 1, maxLength: 120, pattern: \S}
+        credit: {type: string, minLength: 1, maxLength: 240, pattern: \S}
+        licenseUrl:
+          anyOf:
+            - {type: string, format: uri}
+            - {type: 'null'}
+        issuedAt:
+          anyOf:
+            - {$ref: '#/components/schemas/Instant'}
+            - {type: 'null'}
+        checkedAt:
+          anyOf:
+            - {$ref: '#/components/schemas/Instant'}
+            - {type: 'null'}
+        expiresAt:
+          anyOf:
+            - {$ref: '#/components/schemas/Instant'}
+            - {type: 'null'}
+        rainNext24hMm:
+          anyOf:
+            - {type: number, minimum: 0}
+            - {type: 'null'}
+        rainWindow:
+          description: As 24 horas de rainNext24hMm, contadas do começo do bloco em curso quando a cópia chegou ou foi
+            confirmada pela fonte. Os dois são nulos juntos. Depois do fim da janela, nulos.
+          anyOf:
+            - type: object
+              additionalProperties: false
+              required: [start, end]
+              properties:
+                start: {$ref: '#/components/schemas/Instant'}
+                end: {$ref: '#/components/schemas/Instant'}
+            - {type: 'null'}
+        intervals:
+          type: array
+          items: {$ref: '#/components/schemas/WeatherInterval'}
+          maxItems: 120
+        coverage:
+          description: Diz se a cópia guardada cobria as 24 horas dela, com todos os volumes de chuva. Depois do fim da
+            janela continua full, com rainNext24hMm e rainWindow nulos. Não vira partial, porque não falta dado. Sem
+            cópia com bloco útil é none.
+          type: string
+          enum: [full, partial, none]
+    Today:
+      type: object
+      description: Somente gestão. A nota mais recente respeita a mesma política do Diário. Listas, previsão e propostas
+        são consultadas em separado. Dia sem dado interrompe a linha.
+      additionalProperties: false
+      required: [workDay, asOf, paidCents, dueTodayCents, costs, costFrom, milkDeliveries, mostRecentNote, trendAvailable,
+        daysClosedByDeadline, daysObserved]
+      properties:
+        workDay: {$ref: '#/components/schemas/WorkDay'}
+        asOf: {$ref: '#/components/schemas/Instant'}
+        paidCents:
+          $ref: '#/components/schemas/Cents'
+          description: Saídas de caixa com dia de pagamento igual a day.
+        dueTodayCents:
+          $ref: '#/components/schemas/Cents'
+          description: O que resta pagar das parcelas que vencem em day. A receber não entra.
+        costs: {$ref: '#/components/schemas/CostTotals'}
+        costFrom: {$ref: '#/components/schemas/Day'}
+        milkDeliveries:
+          type: array
+          description: Os 14 dias corridos até day, em ordem crescente, sempre os 14. Soma dos litros retirados nas
+            coletas conferidas do dia. Sem coleta, '0' se Leite está conferido no dia, com ou sem movimento, e
+            nulo se não está.
+          items:
+            type: object
+            additionalProperties: false
+            required: [day, litres]
+            properties:
+              day: {$ref: '#/components/schemas/Day'}
+              litres:
+                anyOf:
+                  - {$ref: '#/components/schemas/Quantity'}
+                  - {type: 'null'}
+          maxItems: 14
+          minItems: 14
+        mostRecentNote:
+          description: A última que chegou, entre as que a gestão ainda pode ler.
+          anyOf:
+            - {$ref: '#/components/schemas/Note'}
+            - {type: 'null'}
+        trendAvailable:
+          type: boolean
+          description: Verdadeiro com 3 dias seguidos ou mais sem nulo em milkDeliveries. Zero é valor.
+        daysClosedByDeadline:
+          type: integer
+          minimum: 0
+          maximum: 14
+          description: Dos dias observados, os que estão fechados agora, com closedAt até 10:00:00 do dia seguinte
+            na fazenda, inclusive. Dia reaberto não conta. Fechado de novo, vale o último fechamento.
+        daysObserved:
+          type: integer
+          minimum: 0
+          maximum: 14
+          description: Dias corridos a partir do dia em que chegou o primeiro apontamento da fazenda, até 14, com ou
+            sem informação. Cada dia entra às 10:00:00 do dia seguinte, pelo relógio do servidor. Não depende de day.
+    PositiveQuantity:
+      type: string
+      pattern: ^(?:[1-9][0-9]{0,11}(?:\.[0-9]{1,3})?|0\.(?:[1-9][0-9]{0,2}|0[1-9][0-9]?|00[1-9]))$
+      description: Quantidade positiva com até três casas decimais.
+    StockCount:
+      type: string
+      pattern: ^(0|[1-9][0-9]{0,11})$
+      description: Cabeças físicas inteiras, nunca em frações.
+    CollectionRevision:
+      type: object
+      additionalProperties: false
+      required: [version, changedAt, actor, reason, acceptedLitres, disputedLitres, status]
+      properties:
+        version: {$ref: '#/components/schemas/Version'}
+        changedAt: {$ref: '#/components/schemas/Instant'}
+        actor: {$ref: '#/components/schemas/Person'}
+        reason:
+          anyOf:
+            - {$ref: '#/components/schemas/Reason'}
+            - {type: 'null'}
+        acceptedLitres:
+          anyOf:
+            - {$ref: '#/components/schemas/Quantity'}
+            - {type: 'null'}
+        disputedLitres:
+          anyOf:
+            - {$ref: '#/components/schemas/Quantity'}
+            - {type: 'null'}
+        status:
+          type: string
+          enum: [pending, disputed, resolved]
+    DeliveryRecord:
+      type: object
+      description: Uma linha por evento, incluindo parciais e entregas originadas na conferência. Carcaça pesada
+        só para cabeças. Aceite só para coleta de leite. Data civil distinta da chegada.
+      additionalProperties: false
+      required: [id, day, receivedAt, entryId, collectionId, unit, quantity, carcassKg, acceptedLitres, reservedRemaining]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        day: {$ref: '#/components/schemas/Day'}
+        receivedAt: {$ref: '#/components/schemas/Instant'}
+        entryId:
+          anyOf:
+            - {$ref: '#/components/schemas/Id'}
+            - {type: 'null'}
+        collectionId:
+          anyOf:
+            - {$ref: '#/components/schemas/Id'}
+            - {type: 'null'}
+        unit:
+          type: string
+          enum: [bag60kg, head, litre]
+        quantity: {$ref: '#/components/schemas/PositiveQuantity'}
+        carcassKg:
+          anyOf:
+            - {$ref: '#/components/schemas/PositiveQuantity'}
+            - {type: 'null'}
+        acceptedLitres:
+          anyOf:
+            - {$ref: '#/components/schemas/Quantity'}
+            - {type: 'null'}
+        reservedRemaining: {$ref: '#/components/schemas/Quantity'}
+        distinctConfirmation:
+          type: object
+          description: Quem confirmou, ao entregar, que esta entrega e a saída parecida são distintas, e quando.
+            Ausente se não havia suspeita.
+          additionalProperties: false
+          required: [actor, at]
+          properties:
+            actor: {$ref: '#/components/schemas/Person'}
+            at: {$ref: '#/components/schemas/Instant'}
+      if:
+        properties:
+          unit:
+            const: head
+        required: [unit]
+      then:
+        properties:
+          quantity: {$ref: '#/components/schemas/StockCount'}
+      examples:
+        - id: 12345678-0000-4000-8000-000000000030
+          day: '2026-06-09'
+          receivedAt: '2026-06-09T12:00:00Z'
+          entryId: null
+          collectionId: null
+          unit: bag60kg
+          quantity: '8'
+          carcassKg: null
+          acceptedLitres: null
+          reservedRemaining: '12'
+        - id: 12345678-0000-4000-8000-000000000031
+          day: '2026-06-10'
+          receivedAt: '2026-06-10T12:00:00Z'
+          entryId: null
+          collectionId: null
+          unit: bag60kg
+          quantity: '12'
+          carcassKg: null
+          acceptedLitres: null
+          reservedRemaining: '0'
+        - id: 12345678-0000-4000-8000-000000000032
+          day: '2026-06-10'
+          receivedAt: '2026-06-10T12:00:00Z'
+          entryId: 12345678-0000-4000-8000-000000000043
+          collectionId: null
+          unit: head
+          quantity: '3'
+          carcassKg: '702'
+          acceptedLitres: null
+          reservedRemaining: '0'
+        - id: 12345678-0000-4000-8000-000000000033
+          day: '2026-06-08'
+          receivedAt: '2026-06-08T12:00:00Z'
+          entryId: null
+          collectionId: 12345678-0000-4000-8000-000000000003
+          unit: litre
+          quantity: '500'
+          carcassKg: null
+          acceptedLitres: '495'
+          reservedRemaining: '0'
+      allOf:
+        - if:
+            properties:
+              unit:
+                enum: [bag60kg, litre]
+          then:
+            properties:
+              carcassKg: {type: 'null'}
+        - if:
+            properties:
+              unit:
+                enum: [bag60kg, head]
+          then:
+            properties:
+              acceptedLitres: {type: 'null'}
+              collectionId: {type: 'null'}
+    DeliveryPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor, saleVersion]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/DeliveryRecord'}
+          maxItems: 50
+        nextCursor:
+          anyOf:
+            - {$ref: '#/components/schemas/Cursor'}
+            - {type: 'null'}
+        saleVersion: {$ref: '#/components/schemas/Version'}
+      description: Reler do banco após entrar novamente. Ordem decrescente por data civil e ID. Com limite 1, os
+        dois primeiros exemplos são páginas consecutivas da mesma venda de café. O terceiro é uma venda de corte.
+        Se a versão mudar, o cursor antigo recebe 409 VERSION_CONFLICT, e a consulta recomeça. reservedRemaining
+        é o que faltava entregar logo depois desta entrega, contando as entregas por data civil e ID, mesmo lançadas
+        fora de ordem. O encerramento do restante não entra nessa conta.
+      examples:
+        - items:
+            - id: 12345678-0000-4000-8000-000000000031
+              day: '2026-06-10'
+              receivedAt: '2026-06-10T12:00:00Z'
+              entryId: null
+              collectionId: null
+              unit: bag60kg
+              quantity: '12'
+              carcassKg: null
+              acceptedLitres: null
+              reservedRemaining: '0'
+          nextCursor: pagina-ficticia-2
+          saleVersion: 3
+        - items:
+            - id: 12345678-0000-4000-8000-000000000030
+              day: '2026-06-09'
+              receivedAt: '2026-06-09T12:00:00Z'
+              entryId: null
+              collectionId: null
+              unit: bag60kg
+              quantity: '8'
+              carcassKg: null
+              acceptedLitres: null
+              reservedRemaining: '12'
+          nextCursor: null
+          saleVersion: 3
+        - items:
+            - id: 12345678-0000-4000-8000-000000000032
+              day: '2026-06-10'
+              receivedAt: '2026-06-10T12:00:00Z'
+              entryId: 12345678-0000-4000-8000-000000000043
+              collectionId: null
+              unit: head
+              quantity: '3'
+              carcassKg: '702'
+              acceptedLitres: null
+              reservedRemaining: '0'
+          nextCursor: null
+          saleVersion: 2

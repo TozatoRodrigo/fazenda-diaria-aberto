@@ -1,0 +1,45 @@
+/* Um pagamento na lista de Gastos sem a parcela dele: o toque procura o gasto antes de abrir. */
+.finance-lines li > button {
+  border: 0;
+  border-radius: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: inherit;
+  text-align: left;
+}
+
+.finance-lines .paid-answer {
+  display: block;
+  flex-basis: 100%;
+  padding: 0;
+}
+
+.paid-answer > :not(:empty) {
+  margin-bottom: 0.875rem;
+}
+
+/* O botão de um valor começa na linha do texto dele. */
+.finance-sums .quiet {
+  margin: 0.25rem 0 0 -0.625rem;
+  padding-inline: 0.5rem;
+  text-align: left;
+}
+
+.finance-sums .quiet[aria-pressed="true"] {
+  background: var(--mint);
+}
+
+/* Letra muito ampliada em tela estreita: “recebimento” cabe inteiro no título e no aviso, e
+   “pagamentos”, no botão escolhido, passa por baixo do sinal. */
+@container page (width < 18rem) {
+  .purchase h1 {
+    font-size: min(1.25rem, calc((100cqi - 2rem) / 7));
+  }
+  .purchase .notice .strong {
+    font-size: 1rem;
+  }
+  .finance-sums .quiet {
+    flex-wrap: wrap;
+    justify-content: start;
+  }
+}

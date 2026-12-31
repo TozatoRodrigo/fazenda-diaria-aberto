@@ -1,0 +1,119 @@
+/* Vendas: o passo da simulação para a venda, o combinado, o que está reservado e o cancelamento. */
+
+/* O menu largo só ganha mais este nome quando sobra lugar. Antes disso, o caminho é pelo Hoje. */
+@container page (width < 96rem) {
+  .menu .sales-link {
+    display: none;
+  }
+}
+
+/* O nome do lote continua na linha do dia. Nos lotes, cada informação tem a linha dela. */
+.lot-facts > .literal > span {
+  display: inline;
+}
+
+.sale-state {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.sale-offers {
+  margin-top: 2rem;
+}
+
+.sale-offers ul {
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.sale-offers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-block: 0.875rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.sale-offers li > p {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.sale-offers li strong {
+  display: block;
+}
+
+.sale-refusal {
+  display: flex;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.sale-refusal .icon {
+  margin-top: 0.125rem;
+}
+
+.sale form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.sale-terms h2 {
+  margin-bottom: 0.75rem;
+}
+
+.sale-note,
+.sale-payment {
+  display: block;
+}
+
+.sale-note {
+  color: var(--soft);
+  font-size: 1rem;
+}
+
+/* “R$ 0” e “não tem” terminam na mesma beirada dos outros valores. */
+@container page (width >= 18rem) {
+  .sale-terms dd:has(> .sale-note) {
+    text-align: right;
+  }
+}
+
+.lot-details > .sale-net {
+  background: var(--mint);
+  padding-inline: 0.75rem;
+  color: var(--deep);
+  font-weight: 700;
+}
+
+.sale .callout {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 1.25rem;
+}
+
+.sale-cancel {
+  margin-top: 2rem;
+}
+
+@container page (width >= 46rem) {
+  .sale form {
+    max-width: 40rem;
+  }
+}
+
+@container page (width < 18rem) {
+  /* “Confirmando…” cabe inteiro no botão. */
+  .sale form .primary {
+    font-size: 1rem;
+  }
+  /* “Settlement done” e “Liquidación hecha” */
+  .sale-state:is(:lang(en), :lang(es)) {
+    font-size: min(1em, 1rem);
+  }
+}

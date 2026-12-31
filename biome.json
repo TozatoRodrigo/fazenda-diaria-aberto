@@ -1,0 +1,14 @@
+{
+  "files": {
+    "includes": [
+      "**",
+      "!!**/.pg",
+      "!!**/dist",
+      "!!**/coverage",
+      "!!**/test-results",
+      "!!contrato/generated.d.ts"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "linter": { "enabled": true, "rules": { "preset": "recommended" } }
+}

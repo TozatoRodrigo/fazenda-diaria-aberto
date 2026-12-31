@@ -1,0 +1,72 @@
+/* A anotação aberta: histórico, corrigir e retirar. */
+.note-care,
+.note-panel,
+.note-care form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.note-care {
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.note-panel {
+  gap: 1rem;
+  max-width: 44rem;
+}
+
+.note-care form {
+  gap: 1.25rem;
+}
+
+.note-care h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.note-care .callout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+/* Três caminhos de menor peso do que o texto. No celular, dois cabem na mesma linha. */
+.note-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.note-tools > * {
+  flex: 1 1 9rem;
+  min-height: 3rem;
+  padding-inline: 0.75rem;
+  font-size: 1rem;
+}
+
+.note-versions {
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.note-versions li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.note-versions .literal {
+  margin-top: 0.5rem;
+  font-size: 1.125rem;
+}
+
+@container page (width >= 46rem) {
+  .note-tools > * {
+    flex: none;
+    padding-inline: 1.25rem;
+  }
+}

@@ -1,0 +1,147 @@
+/* Conferência: a lista de pendentes, um registro, as decisões e o histórico dele. */
+.review-sheet > * {
+  max-width: 44rem;
+}
+
+.review-sheet h1 {
+  margin-bottom: 1rem;
+}
+
+.review-sheet > .notice {
+  margin-bottom: 1.5rem;
+}
+
+.review-line,
+.review-facts .work-summary,
+.review-line .work-summary {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.review-line {
+  flex: 1;
+}
+
+.review-line strong,
+.review-facts strong {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.review-line .late,
+.review-facts .strong {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.lot-list .review-line .late .icon {
+  color: inherit;
+}
+
+.review-facts > .strong {
+  margin-bottom: 0.5rem;
+}
+
+.review-facts dl {
+  margin-top: 1rem;
+}
+
+.review-facts dd {
+  font-size: 1.125rem;
+}
+
+.review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  margin-top: 1.5rem;
+}
+
+/* Sem aviso para mostrar, a linha dele não ocupa lugar. Ela fica para o leitor de tela. */
+.review > [role="status"]:empty,
+.review-form > [role="status"]:empty {
+  position: absolute;
+}
+
+.review [role="status"] .notice {
+  color: var(--ink);
+}
+
+.review-decision,
+.review-form,
+.review-old {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.review-form {
+  gap: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+/* Os outros registros do dia, na recusa por suspeita de repetido. */
+.review-rivals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.review-rivals ul {
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.review-rivals li {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+/* O caminho para o outro registro fica em uma linha só dele, sem colar no fim do texto. */
+.review-rivals li > span {
+  display: block;
+}
+
+.review-form h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.review-form p {
+  max-width: 40rem;
+}
+
+.review-history h2 {
+  margin-bottom: 0.75rem;
+}
+
+.review-history ol {
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.review-history li {
+  padding-block: 0.875rem;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Letra muito ampliada em tela estreita: nenhuma palavra se parte. */
+@container page (width < 18rem) {
+  .review-form > .actions button {
+    font-size: 1rem;
+  }
+  .review-facts > .strong .icon {
+    display: none;
+  }
+}
+
+@container page (width >= 46rem) {
+  .review-decision .actions > * {
+    flex: 0 1 auto;
+  }
+}

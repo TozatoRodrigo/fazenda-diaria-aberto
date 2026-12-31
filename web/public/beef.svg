@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56">
+  <title>Cabeça de boi</title>
+  <g stroke="#074638" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M19 14C12 14 8.5 10 9.5 4.5 12 8 16 9 21 9zM37 14c7 0 10.5-4 9.5-9.500C44 8 40 9 35 9z" fill="#fffdf6"/>
+    <path d="M17 17c-5-3-10-2.5-13 .5 2 5.5 7.5 7.5 13.5 5.500zM39 17c5-3 10-2.5 13 .5-2 5.5-7.5 7.5-13.5 5.500z" fill="#ffe3b3"/>
+    <path d="M20 9h16c4 3 5 8 4 14l-2.5 14h-19L16 23c-1-6 0-11 4-14z" fill="#f7a93b"/>
+    <path d="M25 9h6l1 26h-8z" fill="#fffdf6" stroke="none"/>
+    <rect x="14.5" y="33.5" width="27" height="18" rx="9" fill="#ffe3b3"/>
+    <path d="M22.5 41.500v1.500M33.5 41.500v1.500M20.800 24v1.500M35.200 24v1.5" stroke-width="3.5"/>
+  </g>
+</svg>

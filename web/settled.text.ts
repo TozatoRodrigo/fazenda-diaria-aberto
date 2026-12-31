@@ -1,0 +1,88 @@
+import { texts } from "./language.js";
+
+export const words = texts(
+  {
+    account: "Acerto",
+    ready: "Quando o demonstrativo do comprador chegar, confira o valor e as parcelas.",
+    check: "Conferir o acerto",
+    notYet: (left: string) =>
+      `O acerto vem depois da entrega. Ainda falta entregar ${left}. Entregue ou encerre o restante.`,
+
+    estimate: "Estimativa da venda",
+    settled: "Valor do acerto",
+    difference: "Diferença",
+    undelivered: "Não entregue",
+    day: "Dia do acerto",
+    month: "Mês do leite",
+    litres: "Litros aceitos",
+    toReceive: "A receber",
+    received: "Recebido",
+
+    dues: "Parcelas a receber",
+    loading: "Buscando as parcelas…",
+    failed: "Não foi possível abrir as parcelas",
+    none: "Nenhuma parcela encontrada. Confira o acerto e atualize a lista.",
+    refresh: "Atualizar parcelas",
+    dueOn: (day: string) => `Vencimento em ${day}`,
+    left: (amount: string) => `Hoje falta receber ${amount}`,
+    whole: "Parcela toda recebida",
+    receive: "Registrar recebimento",
+    toSale: { name: "Voltar à venda", list: "Ver a venda" },
+  },
+  {
+    account: "Settlement",
+    ready: "When the buyer's statement arrives, check the amount and the installments.",
+    check: "Review the settlement",
+    notYet: (left) =>
+      `The settlement comes after the delivery. Left to deliver: ${left}. Deliver or close out the rest.`,
+
+    estimate: "Sale estimate",
+    settled: "Settlement amount",
+    difference: "Difference",
+    undelivered: "Not delivered",
+    day: "Settlement date",
+    month: "Milk month",
+    litres: "Accepted liters",
+    toReceive: "To receive",
+    received: "Payment received",
+
+    dues: "Installments to receive",
+    loading: "Loading the installments…",
+    failed: "Could not open the installments",
+    none: "No installments found. Check the settlement and refresh the list.",
+    refresh: "Refresh installments",
+    dueOn: (day) => `Due on ${day}`,
+    left: (amount) => `Left to receive today: ${amount}`,
+    whole: "Installment fully received",
+    receive: "Record payment received",
+    toSale: { name: "Back to the sale", list: "See the sale" },
+  },
+  {
+    account: "Liquidación",
+    ready: "Cuando llegue el comprobante del comprador, revise el valor y las cuotas.",
+    check: "Revisar la liquidación",
+    notYet: (left) =>
+      `La liquidación viene después de la entrega. Falta entregar: ${left}. Entregue o cierre el resto.`,
+
+    estimate: "Estimación de la venta",
+    settled: "Valor de la liquidación",
+    difference: "Diferencia",
+    undelivered: "No entregado",
+    day: "Fecha de la liquidación",
+    month: "Mes de la leche",
+    litres: "Litros aceptados",
+    toReceive: "Por cobrar",
+    received: "Cobrado",
+
+    dues: "Cuotas por cobrar",
+    loading: "Buscando las cuotas…",
+    failed: "No se pudieron abrir las cuotas",
+    none: "No se encontró ninguna cuota. Revise la liquidación y actualice la lista.",
+    refresh: "Actualizar cuotas",
+    dueOn: (day) => `Vence el ${day}`,
+    left: (amount) => `Hoy falta cobrar ${amount}`,
+    whole: "Cuota cobrada por completo",
+    receive: "Registrar cobro",
+    toSale: { name: "Volver a la venta", list: "Ver la venta" },
+  },
+);

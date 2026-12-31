@@ -1,0 +1,88 @@
+/* Simular venda no gado: a pesagem que entra na conta e até três ofertas lado a lado. */
+
+.simulation-herd {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.simulation-gap h3 ~ h3 {
+  margin-top: 1rem;
+}
+
+/* A oferta C tem listras. As três se separam sem depender da cor. */
+.simulation-bar.C .track span {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--green) 0 0.125rem,
+    var(--paper) 0.125rem 0.375rem
+  );
+}
+
+@container page (width >= 60rem) {
+  .simulation-result > .simulation-herd {
+    grid-column: 1 / -1;
+  }
+}
+
+/* O gráfico só vai para o lado quando ainda sobra largura para as três colunas. */
+@container page (60rem <= width < 80rem) {
+  .simulation-result:has(.three) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Sem largura para três colunas, A, B e C ficam uma embaixo da outra em cada item. */
+@container page (width < 40rem) {
+  .simulation .three,
+  .simulation .three :is(caption, thead, tbody, tr, th, td) {
+    display: block;
+  }
+  .simulation .three tr {
+    padding-block: 0.625rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .simulation .three :is(th, td) {
+    padding: 0.125rem 0;
+    border: 0;
+    text-align: left;
+  }
+  .simulation .three thead td {
+    display: none;
+  }
+  .simulation .three thead .state {
+    margin-left: 0;
+  }
+  .simulation .three tbody th {
+    font-weight: 700;
+  }
+  .simulation .three tbody td {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+  }
+  .simulation .three tbody td > :last-child {
+    text-align: right;
+  }
+  .simulation .three .which {
+    display: inline;
+  }
+  .simulation .three tr.net {
+    background: var(--mint);
+    box-shadow:
+      calc(var(--side) * -1) 0 var(--mint),
+      var(--side) 0 var(--mint);
+  }
+  .simulation .three tr.net > :is(:first-child, :last-child) {
+    box-shadow: none;
+  }
+}
+
+@container page (width < 18rem) {
+  .simulation .three tbody td {
+    display: grid;
+  }
+  .simulation .three tbody td > :last-child {
+    text-align: left;
+  }
+}

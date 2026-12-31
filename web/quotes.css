@@ -1,0 +1,433 @@
+/* Preços e ofertas. A referência tem faixa creme. A oferta vem em linhas finas. */
+.quotes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-content: start;
+}
+
+.quotes > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.quotes > header .actions {
+  flex: 1 1 18rem;
+}
+
+.quotes > header .button {
+  flex: 1 1 9.25rem;
+  padding-inline: 0.5rem;
+}
+
+.quotes > .quiet {
+  justify-self: start;
+  padding-inline: 1rem;
+  border-color: var(--line);
+}
+
+.quotes > form {
+  display: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-content: start;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.quotes > .open {
+  display: grid;
+}
+
+/* No celular o botão já diz que são os filtros. */
+.quotes > form h2 {
+  display: none;
+}
+
+.couple {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem 0.75rem;
+  align-items: start;
+}
+
+.couple legend {
+  margin-bottom: 0.5rem;
+}
+
+.couple .quiet {
+  justify-self: start;
+}
+
+.found,
+.found section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.found {
+  gap: 1.5rem;
+}
+
+.found .asked {
+  color: var(--ink);
+}
+
+.found h3 {
+  margin: 0.75rem 0 0;
+  color: var(--soft);
+  font-size: 1rem;
+}
+
+.sources,
+.prices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sources {
+  display: grid;
+  gap: 0.5rem 0.75rem;
+}
+
+.sources .muted {
+  display: block;
+}
+
+.missing {
+  padding-block: 1rem;
+  border-block: 1px dashed #a7b9b0;
+}
+
+/* Um preço */
+.quote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  padding-block: 1rem 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.offers .prices {
+  border-bottom: 1px solid var(--line);
+}
+
+/* De borda a borda, como a faixa de cotação do desenho. A sombra pinta a margem da tela. */
+.references .quote {
+  border-top-color: #dcc27c;
+  background: var(--cream);
+  box-shadow:
+    calc(var(--side) * -1) 0 var(--cream),
+    var(--side) 0 var(--cream);
+}
+
+.prices .quote:first-child {
+  border-top-width: 0;
+}
+
+.offers .quote:first-child {
+  border-top-width: 1px;
+}
+
+.quote.fresh {
+  background: var(--mint);
+  box-shadow: inset 0.3125rem 0 0 var(--green);
+}
+
+.offers .fresh {
+  padding-inline: 1rem;
+}
+
+.references .fresh {
+  box-shadow:
+    calc(0.3125rem - var(--side)) 0 var(--mint),
+    calc(var(--side) * -1) 0 var(--green),
+    var(--side) 0 var(--mint);
+}
+
+.quote .price strong {
+  display: block;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.when-valid {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+
+/* Cada situação tem palavra, desenho e contorno. A cor só ajuda. */
+.state {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.75rem 0.125rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+  font-weight: 700;
+}
+
+.state .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.state.valid {
+  border-color: transparent;
+  background: var(--green);
+  color: var(--paper);
+}
+
+.state.expired {
+  color: var(--soft);
+}
+
+.state.future {
+  border-style: dashed;
+  color: var(--green);
+}
+
+.state.unverified {
+  color: var(--amber);
+}
+
+.quote summary {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: fit-content;
+  min-height: 3rem;
+  padding-right: 0.5rem;
+  color: var(--green);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.quote summary::-webkit-details-marker {
+  display: none;
+}
+
+.quote details[open] summary .icon {
+  transform: rotate(90deg);
+}
+
+.quote dl {
+  display: grid;
+  gap: 0.625rem 1.5rem;
+  align-items: start;
+  margin: 0;
+  padding-block: 0.25rem 1rem;
+  border: 0;
+}
+
+.quote dd {
+  font-size: 1rem;
+}
+
+/* Formulário: partes separadas por linhas finas, com o obrigatório primeiro. */
+.quote-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.quote-form .return {
+  margin-bottom: 0;
+}
+
+.quote-form form,
+.quote-form .parts,
+.quote-form section,
+.quote-form .fields,
+.quote-form .charge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.quote-form form {
+  margin-top: 0.75rem;
+}
+
+.quote-form .parts,
+.quote-form section {
+  gap: 1.5rem;
+}
+
+.quote-form section {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.quote-form section .muted {
+  margin-top: 0.25rem;
+}
+
+.shares {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.shares p {
+  font-size: 1.125rem;
+}
+
+.shares .late {
+  color: var(--red);
+}
+
+@container page (width >= 18rem) {
+  .quote {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .quote .price {
+    max-width: 9rem;
+    text-align: right;
+  }
+  .when-valid,
+  .quote details {
+    grid-column: 1 / -1;
+  }
+}
+
+@container page (width >= 21rem) {
+  .sources {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .quote dl > div {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    gap: 0 1rem;
+  }
+}
+
+@container page (width >= 24rem) {
+  .quote-form .couple {
+    grid-template-columns: 1fr 1fr;
+  }
+  .couple legend,
+  .couple .quiet {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Com a letra muito ampliada, a oferta nova também vai de borda a borda, e as palavras cabem. */
+@container page (width < 18rem) {
+  .offers .fresh {
+    padding-inline: 0;
+    box-shadow:
+      calc(0.3125rem - var(--side)) 0 var(--mint),
+      calc(var(--side) * -1) 0 var(--green),
+      var(--side) 0 var(--mint);
+  }
+  /* “Condiciones”, em espanhol, usa a linha até o fim. */
+  .quote summary {
+    padding-right: 0;
+  }
+  /* “Add an installment” e “Otro descuento” */
+  .quote-form button:is(:lang(en), :lang(es)) .icon {
+    display: none;
+  }
+}
+
+/* Dois campos de data só cabem lado a lado fora do celular e da coluna dos filtros. */
+@container page (28rem <= width < 60rem) {
+  .quotes .couple {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@container page (width >= 46rem) {
+  .quotes > header .actions {
+    flex: none;
+  }
+  .quotes > header .button {
+    flex: none;
+    padding-inline: 1.5rem;
+  }
+  .sources {
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+    gap: 0.5rem 3rem;
+  }
+  .missing,
+  .references .quote {
+    padding-inline: 1.25rem;
+  }
+  .references .quote {
+    box-shadow: none;
+  }
+  .references .fresh {
+    box-shadow: inset 0.3125rem 0 0 var(--green);
+  }
+  .prices .quote {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) auto;
+    gap: 0.25rem 2rem;
+  }
+  .quote .subject {
+    grid-column: 1;
+  }
+  .when-valid {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .quote .price {
+    grid-column: 3;
+    grid-row: 1;
+    width: 9rem;
+  }
+  .quote dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shares {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .quote-form .fields {
+    max-width: 36rem;
+  }
+}
+
+@container page (width >= 60rem) {
+  .quotes {
+    grid-template-columns: 18rem minmax(0, 1fr);
+    gap: 1.5rem 3.5rem;
+  }
+  .quotes > header {
+    grid-column: 1 / -1;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #a7b9b0;
+  }
+  /* Com largura, os filtros ficam sempre ao lado. */
+  .quotes > .quiet {
+    display: none;
+  }
+  .quotes > form {
+    display: grid;
+    border-bottom: 0;
+  }
+  .quotes > form h2 {
+    display: block;
+  }
+  .quote-form section {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 1.5rem 3rem;
+  }
+  .quote-form form > .error,
+  .quote-form form > .notice,
+  .quote-form form > .actions {
+    max-width: 36rem;
+    margin-left: 18rem;
+  }
+}

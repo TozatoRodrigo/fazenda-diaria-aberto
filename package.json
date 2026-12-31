@@ -1,0 +1,41 @@
+{
+  "name": "fazenda-diaria",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": { "node": ">=22.24.0" },
+  "scripts": {
+    "contrato": "openapi-typescript contrato/openapi.yaml -o contrato/generated.d.ts",
+    "tipos": "openapi-typescript contrato/openapi.yaml -o contrato/generated.d.ts --check && tsc --noEmit",
+    "lint": "biome lint --error-on-warnings .",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json && vite build web --outDir ../dist/web --emptyOutDir",
+    "subir": "pnpm install --frozen-lockfile --ignore-scripts && pnpm build && node dist/server/infra/main.js",
+    "verificar": "pnpm tipos && pnpm lint && pnpm test && pnpm build",
+    "e2e": "pnpm build && mkdir -p .pg/tmp && TMPDIR=./.pg/tmp playwright test"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.6",
+    "@fastify/static": "11.0.0",
+    "embedded-postgres": "19.0.0-beta.20",
+    "fastify": "5.12.10",
+    "otpauth": "9.6.0",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

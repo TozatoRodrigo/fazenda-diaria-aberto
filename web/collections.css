@@ -1,0 +1,37 @@
+/* Coletas do leite: a situação de cada uma, os litros e a pergunta antes de resolver. */
+.collection-state {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.collection-litres > .link {
+  margin-top: 0.75rem;
+}
+
+.collection-litres dl + * {
+  margin-top: 1rem;
+}
+
+.collection-told {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.lots .review-decision h3,
+.review-form h4 {
+  margin: 0;
+}
+
+.review-form h4 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+/* Letra muito ampliada em tela estreita: nenhuma palavra se parte. */
+@container page (width < 18rem) {
+  .collection-state .icon {
+    display: none;
+  }
+}

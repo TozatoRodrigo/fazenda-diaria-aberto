@@ -1,0 +1,1748 @@
+@font-face {
+  font-family: "Noto Sans Display";
+  src: url("/fonts/noto-sans-display-500.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Display";
+  src: url("/fonts/noto-sans-display-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif";
+  src: url("/fonts/noto-serif-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --paper: #fffdf6;
+  --green: #074638;
+  --deep: #00392d;
+  --ink: #102f28;
+  --soft: #3c554c;
+  --yellow: #ffd14d;
+  --cream: #ffe9ae;
+  --mint: #e6f0e5;
+  --line: #bccac0;
+  --amber: #65350e;
+  --red: #9a2c12;
+  color: var(--ink);
+  background: var(--paper);
+  color-scheme: light;
+  font:
+    400 1rem / 1.5 "Noto Sans Display",
+    system-ui,
+    sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* O foco nunca para embaixo das barras fixas. */
+  scroll-padding: 6rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+/* Consultas ao recipiente seguem também o tamanho de letra escolhido no aparelho. */
+#root {
+  container: page / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow-wrap: anywhere;
+}
+
+.bar,
+main {
+  --side: 1.25rem;
+  --bar: 3.75rem;
+}
+
+h1,
+.heading {
+  font:
+    700 1.875rem / 1.2 "Noto Serif",
+    serif;
+}
+
+h1,
+h2,
+.strong {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+h2 {
+  font-size: 1.375rem;
+  line-height: 1.3;
+}
+
+/* O botão do calendário é uma parada do teclado dentro do campo. Ali o contorno é o do campo. */
+:focus-visible,
+[type="date"]:focus-within {
+  outline: 0.1875rem solid var(--green);
+  outline-offset: 0.1875rem;
+}
+
+/* Títulos recebem foco só para orientar a leitura. Não são controles. */
+[tabindex="-1"] {
+  outline: none;
+}
+
+.icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Sai da tela e continua para o leitor de tela. Em uma linha só, para ele não ler letra por letra. */
+.unseen {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Controles */
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 1.5rem;
+  border: 0.125rem solid var(--green);
+  border-radius: 0.75rem;
+  background: none;
+  color: var(--green);
+  font:
+    700 1.125rem / 1.3 "Noto Sans Display",
+    system-ui,
+    sans-serif;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--green);
+  color: var(--paper);
+}
+
+.quiet {
+  min-height: 3rem;
+  padding-inline: 0.75rem;
+  border-color: transparent;
+  font-size: 1rem;
+}
+
+/* A fila continua ali enquanto o envio anda. */
+.send[aria-disabled="true"] {
+  border-color: var(--line);
+  color: var(--soft);
+}
+
+button:hover,
+.button:hover {
+  background: var(--mint);
+}
+
+.primary:hover {
+  background: var(--deep);
+}
+
+[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  color: var(--green);
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.actions > * {
+  flex: 1 1 12rem;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.75rem 1rem;
+  border: 0.125rem solid var(--green);
+  border-radius: 0.875rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 1.125rem;
+}
+
+textarea {
+  display: block;
+  field-sizing: content;
+  min-height: 8rem;
+  max-height: min(32rem, 100dvh - 2rem);
+  font-size: 1.25rem;
+  resize: vertical;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--red);
+}
+
+label,
+legend {
+  font-weight: 700;
+}
+
+select {
+  padding-right: 3rem;
+  appearance: none;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+/* A seta é só desenho: o toque nela abre a lista. */
+.line select + .icon {
+  position: absolute;
+  top: calc(50% - 0.75rem);
+  right: 1rem;
+  color: var(--green);
+  pointer-events: none;
+}
+
+fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+[type="radio"] {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--green);
+}
+
+/* Poucas opções, todas à vista. A linha inteira responde ao toque. */
+.choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 3rem;
+  min-height: 3rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+/*
+ * Travado: salvando, enviando ou saindo da conta. O que está escrito continua legível, e o campo
+ * perde o verde e o branco de quem aceita letras.
+ */
+:is(input, select, textarea):is([readonly], :disabled, [aria-disabled="true"]) {
+  border-color: var(--line);
+  background-color: var(--mint);
+  color: var(--soft);
+  opacity: 1;
+  cursor: progress;
+}
+select[aria-disabled="true"] {
+  pointer-events: none;
+}
+.line select:where(:disabled, [aria-disabled="true"]) + .icon {
+  color: var(--soft);
+}
+.choices:is(:disabled, [aria-disabled="true"], :disabled *) label {
+  color: var(--soft);
+  cursor: progress;
+}
+.choices:is(:disabled, [aria-disabled="true"], :disabled *) [type="radio"] {
+  accent-color: var(--soft);
+}
+/* O botão que mexe nos campos trava com eles. */
+:is(.couple, .shares, .charge, .expense-dues) button[aria-disabled="true"] {
+  color: var(--soft);
+}
+:is(.shares, .charge) > button[aria-disabled="true"] {
+  border-color: var(--line);
+}
+
+/* Peças comuns */
+.content {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding: 1.5rem var(--side) 2rem;
+}
+
+main {
+  flex: 1;
+}
+
+.landscape {
+  display: block;
+  width: 100%;
+  height: clamp(9.5rem, min(21vw, 28vh), 19rem);
+  object-fit: cover;
+}
+
+.row,
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+.caps {
+  color: var(--green);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.muted,
+.hint,
+.count,
+[role="status"],
+dt {
+  color: var(--soft);
+}
+
+.leaving {
+  color: inherit;
+  font-weight: 700;
+}
+/* Vazio, não ocupa a linha do formulário. Continua na página para o leitor de tela ouvir. */
+.leaving:empty {
+  position: absolute;
+}
+
+.strong {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.literal {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.rule,
+.error,
+.facts span {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.error {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.callout {
+  padding: 0.75rem 1rem;
+  border-left: 0.3125rem solid var(--green);
+  border-radius: 0.375rem;
+  background: var(--mint);
+  color: var(--ink);
+}
+
+.badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--paper);
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: 0.875rem;
+  background: var(--mint);
+}
+
+.notice h1 {
+  margin-bottom: 0.5rem;
+}
+
+.notice > div {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.notice > button,
+.notice > .button,
+.notice > .actions {
+  flex: 1 1 100%;
+}
+
+.notice.wait {
+  background: #fff3d1;
+}
+
+.wait .badge {
+  background: #ffe090;
+  color: var(--amber);
+}
+
+/* Situação de uma anotação que ainda está no aparelho */
+.step {
+  display: flex;
+  gap: 0.75rem;
+  color: var(--green);
+}
+
+.step > div {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.late,
+.late .strong {
+  color: var(--amber);
+}
+
+/* Guarda o lugar da linha até o aparelho terminar de abrir. Nada desce debaixo do dedo. */
+.reserved {
+  visibility: hidden;
+}
+
+/* Os textos mais compridos ficam por baixo, sem aparecer, e dão a altura em qualquer largura e tamanho
+   de letra. Trocar o texto não muda o lugar de nada. */
+.consulted {
+  display: grid;
+}
+
+.consulted::before,
+.consulted::after,
+.consulted > span {
+  grid-area: 1 / 1;
+}
+
+.consulted::before,
+.consulted::after {
+  font-weight: 700;
+  visibility: hidden;
+}
+
+.consulted::before {
+  content: attr(data-longest);
+}
+
+.consulted[data-other]::after {
+  content: attr(data-other);
+}
+
+.consulted strong {
+  color: var(--amber);
+}
+
+/* Na confirmação, os dois passos ficam em coluna: salva aqui e o que falta. */
+.saved .step {
+  margin-block: 1rem;
+}
+
+.saved .step .icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.625rem;
+  border-radius: 50%;
+  background: #ffe090;
+}
+
+.saved + .notice {
+  margin-top: 1rem;
+}
+
+/* O aviso de retirada vale para qualquer tela e fica acima dela. */
+.withdrawn > .notice {
+  align-items: center;
+  max-width: 87.5rem;
+  margin: 1rem auto 0;
+  width: calc(100% - 2.5rem);
+}
+
+/* A anotação que sumiu do aparelho aparece inteira no aviso, separada do que ele diz. */
+.gone .muted {
+  margin-top: 1rem;
+}
+
+.gone .literal {
+  font-size: 1.125rem;
+}
+
+@container page (width >= 21rem) {
+  .saved .step {
+    gap: 1rem;
+    margin-left: -3.75rem;
+  }
+}
+
+/* Barra de cima e abas do celular */
+.bar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  min-height: var(--bar);
+  padding-inline: var(--side);
+  background: var(--green);
+  color: var(--paper);
+}
+
+.bar a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.bar :focus-visible {
+  outline-color: var(--yellow);
+}
+
+/* Com a tela fechada não há menu a deixar à mão. A barra rola com a página. */
+.bar.closed {
+  position: static;
+  justify-content: space-between;
+  row-gap: 0.25rem;
+  padding-block: 0.375rem;
+}
+
+.brand,
+.back {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.brand img {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-inline: -0.25rem;
+}
+
+.back a,
+.me {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 3rem;
+  min-height: 3rem;
+}
+
+.back a {
+  justify-content: center;
+  margin-left: -0.75rem;
+}
+
+.me {
+  justify-content: center;
+  margin-left: auto;
+}
+
+.me[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-color: var(--yellow);
+  text-decoration-thickness: 0.1875rem;
+  text-underline-offset: 0.375rem;
+}
+
+.signal {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: auto;
+  color: var(--yellow);
+  font-weight: 700;
+}
+
+.signal + .me {
+  margin-left: 0;
+}
+
+/* Em tela estreita, sem sinal, o nome sai e o desenho da conta continua. */
+.offline .alias {
+  display: none;
+}
+
+.offline .me {
+  margin-right: -0.75rem;
+}
+
+.inner .brand,
+.menu {
+  display: none;
+}
+
+.tabs {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  border-top: 1px solid #a7b9b0;
+  background: #f3f6ed;
+}
+
+.tabs a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 4.75rem;
+  border-block: 0.25rem solid transparent;
+  color: var(--soft);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+}
+
+.tabs a[aria-current="page"] {
+  border-top-color: var(--green);
+  background: #e0ecdd;
+  color: var(--green);
+}
+
+.tabs :focus-visible {
+  outline-offset: -0.25rem;
+}
+
+/* Entrada */
+.entry form {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: 1.5rem min(var(--side), 1.25rem) 2rem;
+}
+
+.field,
+.write form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.line {
+  position: relative;
+}
+
+.line button {
+  position: absolute;
+  inset: 0.25rem 0.25rem 0.25rem auto;
+}
+
+.line input:not(:last-child) {
+  padding-right: 6.5rem;
+}
+
+/* Um botão por idioma, sempre com as mesmas larguras: a troca não move nenhum deles. */
+.languages {
+  display: flex;
+  flex: 0 1 24rem;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.languages button {
+  flex: 1 1 auto;
+  min-height: 3rem;
+  padding: 0.25rem 0.375rem;
+  font-size: 1rem;
+}
+
+.languages [aria-pressed="true"] {
+  background: var(--green);
+  color: var(--paper);
+}
+
+.bar .languages {
+  flex-basis: 17.5rem;
+}
+
+@container page (width < 30rem) {
+  .bar .languages {
+    flex: 1 0 100%;
+  }
+}
+
+.bar .languages button {
+  border-color: transparent;
+  color: inherit;
+}
+
+.bar .languages button:hover {
+  border-color: currentColor;
+  background: none;
+}
+
+.bar .languages [aria-pressed="true"],
+.bar .languages [aria-pressed="true"]:hover {
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--green);
+}
+
+.language-choice {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* As duas falas dividem o mesmo lugar, que já nasce do tamanho da maior. A vazia não cobre a outra. */
+.either {
+  display: grid;
+  align-items: start;
+}
+
+.either > * {
+  grid-area: 1 / 1;
+}
+
+.hollow {
+  visibility: hidden;
+}
+
+/* O campo da frase é de texto. As letras viram pontos sem o navegador oferecer guardar. */
+.masked {
+  -webkit-text-security: disc;
+}
+
+/* O Edge põe no campo um segundo botão de mostrar a senha. */
+::-ms-reveal {
+  display: none;
+}
+
+/* Começo e Hoje */
+.start h1 {
+  margin-bottom: 1rem;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+/* Com a letra muito ampliada, o desenho fica em cima do texto. */
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.625rem 0.75rem 0.625rem 0.5rem;
+  border-radius: 0.875rem;
+  background: var(--cream);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.first {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.first .choice {
+  width: 100%;
+}
+
+.first .late {
+  color: var(--amber);
+}
+
+/* As linhas de aviso se alinham pelo texto. Com ou sem o que enviar, a altura é a mesma. */
+.first .rule {
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+}
+
+.choice img,
+.pane img {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.choice span {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.choice strong {
+  display: block;
+  font-size: 1.3125rem;
+  line-height: 1.3;
+}
+
+.latest {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.latest > .row,
+.latest > .notice {
+  width: 100%;
+}
+
+.latest .literal {
+  font-size: 1.125rem;
+}
+
+/* Anotação livre */
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.heading img {
+  flex: none;
+  width: 3.75rem;
+  height: 3.75rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2rem;
+  color: var(--soft);
+}
+
+.facts span {
+  gap: 0.5rem;
+}
+
+.before {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  margin-block: 0.75rem 1.25rem;
+}
+
+.write .actions {
+  margin-top: 0.875rem;
+}
+
+.write .notice {
+  margin-top: 0.625rem;
+}
+
+.over {
+  color: var(--red);
+  font-weight: 700;
+}
+
+/* Meus registros */
+.records {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+}
+
+.records > * {
+  max-width: 48rem;
+}
+
+.records > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.records > header > p {
+  flex-basis: 100%;
+}
+
+.records > header > .link {
+  margin-left: auto;
+}
+
+.records ul {
+  list-style: none;
+}
+
+.records li {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.records .literal {
+  font-size: 1.125rem;
+}
+
+.records .strongly {
+  padding: 0.75rem;
+  border-radius: 0.875rem;
+  background: #fff3d1;
+}
+
+.unlock .field {
+  flex: 1 1 100%;
+}
+
+/* Caminhos para outras telas, um por linha. */
+.rows {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.rows li {
+  border-bottom: 1px solid var(--line);
+}
+
+.rows li a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4rem;
+  padding: 0.625rem 0.5rem;
+  color: var(--green);
+  text-decoration: none;
+}
+
+.rows li a > span {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.rows strong {
+  display: block;
+  font-size: 1.125rem;
+}
+
+.rows img {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+}
+
+/* Diário */
+.diary > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  margin-bottom: 1rem;
+}
+
+.diary > header .quiet {
+  margin-left: auto;
+}
+
+/* A contagem fica na linha de baixo. Quando ela muda, o botão e a lista continuam no lugar. */
+.diary > header [role="status"] {
+  order: 1;
+  flex-basis: 100%;
+}
+
+.history {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.day {
+  margin-bottom: 0.375rem;
+  color: var(--soft);
+  font-size: 1rem;
+}
+
+.history ul {
+  list-style: none;
+}
+
+.history li {
+  border-bottom: 1px solid var(--line);
+}
+
+.history li a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4.5rem;
+  padding: 0.75rem 0.5rem;
+  border-left: 0.3125rem solid transparent;
+  color: inherit;
+  text-decoration: none;
+}
+
+.history li a:hover,
+.rows li a:hover {
+  background: var(--mint);
+}
+
+.history li a[aria-current="true"] {
+  border-left-color: var(--green);
+  background: #fff0c7;
+}
+
+.history li a > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.history strong {
+  margin-right: 1.5rem;
+  font-size: 1.125rem;
+}
+
+.history time {
+  color: var(--soft);
+}
+
+.history .literal {
+  display: block;
+}
+
+.empty {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  padding-block: 2.5rem;
+  text-align: center;
+}
+
+.empty img {
+  width: 6rem;
+  height: 6rem;
+}
+
+p.pane,
+.return {
+  display: none;
+}
+
+.pane header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.pane header > div {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 1rem 0.375rem 0.75rem;
+  border-radius: 2rem;
+  background: #ddeeda;
+  color: var(--green);
+  font-weight: 700;
+}
+
+.whole {
+  margin-bottom: 1.5rem;
+  font:
+    700 1.5rem / 1.4 "Noto Serif",
+    serif;
+}
+
+.long .whole {
+  max-width: 44rem;
+  font: inherit;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.25rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--line);
+}
+
+dd {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* As duas datas completas ficam uma embaixo da outra, e a seta sobraria solta ao lado.
+   Com a letra a 200% no celular, as duas horas do mesmo dia também ficam. */
+@container page (width < 20rem) {
+  dl > .icon {
+    display: none;
+  }
+}
+
+/* “Received in the Journal” e “Recibida en el Diario” são mais compridas que “Recebida no Diário”. */
+@container page (width < 23rem) {
+  dl > .icon:is(:lang(en), :lang(es)) {
+    display: none;
+  }
+}
+
+@container page (width < 40rem) {
+  .dates > .icon {
+    display: none;
+  }
+}
+
+/* Conta */
+.account {
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+}
+
+.account > * {
+  max-width: 36rem;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.who strong {
+  display: block;
+  font-size: 1.25rem;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+}
+
+[type="checkbox"] {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--green);
+}
+
+/* Criar a frase do aparelho */
+.suggestion {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 0.875rem;
+  background: var(--mint);
+}
+
+.suggestion h2 {
+  font-size: 1rem;
+}
+
+.suggestion .words {
+  color: var(--ink);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.suggestion .actions > * {
+  flex: 1 1 8rem;
+  min-height: 3rem;
+  padding-inline: 1rem;
+  font-size: 1rem;
+}
+
+/* O aviso de falta de sinal ganha uma linha só dele quando não cabe ao lado do nome da tela. */
+@container page (width < 24rem) or (46rem <= width < 60rem) {
+  .signal {
+    flex: 1 1 100%;
+    order: 1;
+    justify-content: center;
+    padding-bottom: 0.5rem;
+  }
+  .offline .me {
+    margin-left: auto;
+  }
+}
+
+/* O nome da tela, o aviso e a conta não cabem juntos no celular comum: desce o aviso, nunca a conta. */
+@container page (24rem <= width < 29rem) {
+  .inner .signal {
+    flex: 1 1 100%;
+    order: 1;
+    justify-content: center;
+    padding-bottom: 0.5rem;
+  }
+  .inner.offline .me {
+    margin-left: auto;
+  }
+}
+
+/* No menu apertado ficam só os nomes. */
+@container page (46rem <= width < 60rem) {
+  .menu a:not(.add) .icon {
+    display: none;
+  }
+  /* Com o aviso na linha de baixo, o botão não encosta no alto. */
+  .offline .menu {
+    min-height: 3.75rem;
+  }
+}
+
+@container page (60rem <= width < 72rem) {
+  .offline .menu a:not(.add) .icon {
+    display: none;
+  }
+}
+
+/* A gestão tem mais telas. Quando elas não cabem, o caminho é pelo Hoje. */
+@container page (46rem <= width < 60rem) {
+  .menu .roomy {
+    display: none;
+  }
+}
+
+@container page (60rem <= width < 72rem) {
+  .full .menu a:not(.add) .icon {
+    display: none;
+  }
+  .full .signal {
+    flex: 1 1 100%;
+    order: 1;
+    justify-content: center;
+    padding-bottom: 0.5rem;
+  }
+  .full.offline .menu {
+    min-height: 3.75rem;
+  }
+}
+
+@container page (72rem <= width < 88rem) {
+  .full.offline .menu a:not(.add) .icon {
+    display: none;
+  }
+}
+
+/* Letra muito ampliada em tela estreita: nenhuma palavra se parte. */
+@container page (width < 18rem) {
+  .bar,
+  main {
+    --side: 1rem;
+  }
+  /* “sem movimento?” cabe na linha. */
+  h1 {
+    font-size: 1.25rem;
+  }
+  h2 {
+    font-size: 1.1875rem;
+  }
+  .bar,
+  .tabs {
+    position: static;
+  }
+  /* Os nomes não cabem lado a lado. */
+  .tabs {
+    grid-auto-flow: row;
+  }
+  .tabs a {
+    flex-direction: row;
+    gap: 0.5rem;
+    min-height: 3rem;
+  }
+  /* Os espaços de dentro encolhem com a tela. “beneficiamento,” cabe inteiro no aviso. */
+  .notice,
+  button:not(.quiet),
+  .button {
+    padding-inline: calc(10cqi - 0.75rem);
+  }
+  /* “Ver lançamentos” dentro de um aviso. */
+  .notice .button {
+    padding-inline: 0;
+    font-size: 1rem;
+  }
+  /* O texto do erro passa por baixo do sinal. */
+  .error {
+    display: block;
+  }
+  .error .icon {
+    margin-right: 0.5rem;
+    vertical-align: -0.375rem;
+  }
+  /* O nome da opção passa por baixo da marca. */
+  .choices label {
+    display: block;
+    padding-block: 0.5rem;
+  }
+  .choices [type="radio"],
+  .check [type="checkbox"] {
+    margin-right: 0.375rem;
+    vertical-align: -0.5rem;
+  }
+  /* “animaciones” cabe na linha de baixo da marca. */
+  .check {
+    display: block;
+  }
+  /* “Administración” ocupa a linha inteira. */
+  .who {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .caps {
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  /* Sai o que é só desenho. */
+  .heading img,
+  .actions .icon,
+  .send .icon,
+  .choice .icon,
+  .rows .icon,
+  .link .icon,
+  .pill .icon,
+  .history li .icon {
+    display: none;
+  }
+  .rule {
+    gap: 0.5rem;
+  }
+  .step {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .suggestion {
+    padding-inline: calc(10cqi - 0.5rem);
+  }
+  .suggestion .words {
+    font-size: 1.125rem;
+  }
+  .records .strongly {
+    padding-inline: 0.375rem;
+  }
+  /* O nome do aplicativo em duas linhas não encosta na borda. */
+  .brand {
+    padding-top: 0.5rem;
+    line-height: 1.2;
+  }
+  /* O nome da tela desce e fica com a linha inteira. A volta e a conta ficam acima dele. */
+  .inner {
+    gap: 0;
+    padding-bottom: 0.5rem;
+  }
+  .back {
+    display: contents;
+    font-size: 1.125rem;
+  }
+  .back a,
+  .back ~ .me {
+    order: -1;
+  }
+  /* Também um nome curto, como “Diário”, que senão encostaria no da pessoa. */
+  .back::before {
+    flex-basis: 100%;
+    content: "";
+  }
+  .callout {
+    padding-inline: 0.5rem;
+  }
+  .diary > header .quiet,
+  .history li a {
+    padding-inline: 0;
+  }
+  /* Nas linhas do começo e de Hoje, as palavras ocupam a largura toda. O desenho do leite encolhe. */
+  .rows li a {
+    gap: 0.5rem;
+    padding-inline: 0;
+  }
+  .rows img {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .pill {
+    padding-inline: 0.5rem;
+  }
+  /* Em mais de uma linha, o atalho não encosta no traço de cima. */
+  .link {
+    padding-block: 0.25rem;
+  }
+  /* “Falta enviar 1 anotação e 1 lançamento” ocupa mais linhas do que “Pronto para anotar sem sinal”. */
+  .first .rule,
+  .first .late {
+    min-height: 5rem;
+  }
+  /* O botão desce, para a senha escrita caber no campo. */
+  .line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    justify-items: start;
+  }
+  /* A data inteira e o ícone dela cabem no campo. A escolha mostra mais do nome. */
+  .line [type="date"],
+  .line select {
+    padding-inline: 0.5rem;
+    font-size: 1rem;
+  }
+  .line select {
+    padding-right: 2rem;
+  }
+  .line select + .icon {
+    right: 0.375rem;
+  }
+  .line button {
+    position: static;
+  }
+  .line input:not(:last-child) {
+    padding-right: 1rem;
+  }
+  /* “Gestão” vira “administración” e “management”: a letra se ajusta para a palavra caber inteira. */
+  /* “movimiento?” */
+  :lang(es) h1 {
+    font-size: min(1.25rem, calc((100cqi - 2rem) / 6.8));
+  }
+  .notice:lang(en) h1 {
+    font-size: min(1.25rem, calc((80cqi - 0.5rem) / 6.7));
+  }
+  .notice:lang(es) h1 {
+    font-size: min(1.25rem, calc((80cqi - 0.5rem) / 7.9));
+  }
+  .notice:lang(en) .strong {
+    font-size: min(1.125rem, calc((100cqi - 3rem) / 6.5));
+  }
+  :is(.notice, .step):lang(es) .strong {
+    font-size: min(1.125rem, calc((100cqi - 3rem) / 7.3));
+  }
+  .callout:lang(es) {
+    padding-inline: 0.25rem;
+  }
+  /* O texto da regra passa por baixo do desenho, como o do erro. */
+  :not(.first) > .rule:is(:lang(en), :lang(es)) {
+    display: block;
+  }
+  :not(.first) > .rule:is(:lang(en), :lang(es)) .icon {
+    margin-right: 0.5rem;
+    vertical-align: -0.375rem;
+  }
+  /* “recolección” e “descartada” usam a linha toda. */
+  .rows a[href^="#/anotar/leite"]:lang(es) img {
+    display: none;
+  }
+}
+
+@container page (width >= 46rem) {
+  .bar,
+  main {
+    --side: 2rem;
+    --bar: 4.75rem;
+  }
+  h1 {
+    font-size: 2.5rem;
+  }
+  .brand,
+  .inner .brand {
+    display: flex;
+    font-size: 1.375rem;
+  }
+  .brand img {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .offline .alias {
+    display: inline;
+  }
+  .signal {
+    margin-left: 0;
+  }
+  .back,
+  .tabs {
+    display: none;
+  }
+  .menu {
+    display: flex;
+    align-items: stretch;
+    align-self: stretch;
+    margin-left: auto;
+  }
+  .menu a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: 1.125rem;
+    border-block: 0.3125rem solid transparent;
+  }
+  .full .menu a:not(.add) {
+    padding-inline: 0.75rem;
+  }
+  /* O link ocupa a altura toda da barra. Por fora, o alto da janela cortaria o contorno. */
+  .menu a:not(.add):focus-visible {
+    outline-offset: -0.5625rem;
+  }
+  .menu a[aria-current="page"] {
+    border-bottom-color: var(--yellow);
+    background: var(--deep);
+    color: var(--yellow);
+  }
+  .menu .add,
+  .menu .add[aria-current="page"] {
+    align-self: center;
+    min-height: 3.125rem;
+    margin-inline: 1.5rem 1rem;
+    border: 0;
+    border-radius: 0.625rem;
+    background: var(--yellow);
+    color: var(--deep);
+  }
+  .menu .add[aria-current="page"] {
+    /* Por dentro. Por fora é o lugar do contorno do foco, que tem a mesma cor. */
+    box-shadow:
+      inset 0 0 0 0.1875rem var(--yellow),
+      inset 0 0 0 0.3125rem var(--deep);
+  }
+  .me {
+    margin-left: 0;
+  }
+  .offline .me {
+    margin: 0 0 0 0.75rem;
+  }
+  .content {
+    padding-block: 2rem 2.5rem;
+  }
+  .actions > * {
+    flex: 0 1 auto;
+  }
+  .notice {
+    align-items: center;
+  }
+  .notice > button,
+  .notice > .button,
+  .notice > .actions {
+    flex: none;
+  }
+  /* A confirmação cabe em uma linha. Os botões descem quando falta largura. */
+  .saved > div {
+    flex-basis: 19rem;
+  }
+  .saved:has(.step),
+  .gone {
+    align-items: start;
+  }
+  .diary > header [role="status"] {
+    order: 0;
+    flex-basis: auto;
+  }
+  .return {
+    display: inline-flex;
+    margin-bottom: 1rem;
+  }
+  .whole {
+    font-size: 2rem;
+  }
+}
+
+/* Em inglês os nomes do menu são mais compridos. Com menos folga, a conta continua na mesma linha. */
+@container page (46rem <= width < 51rem) {
+  .brand,
+  .inner .brand {
+    font-size: 1.25rem;
+  }
+  .brand img {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .menu .add,
+  .menu .add[aria-current="page"] {
+    margin-inline: 0.5rem 0.25rem;
+    padding-inline: 0.75rem;
+  }
+}
+
+/* Uma coluna: a leitura toma o lugar da lista. O título da tela continua para o leitor de tela. */
+@container page (width < 60rem) {
+  .reading .history,
+  .reading > header > :not(h1) {
+    display: none;
+  }
+  .reading > header {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .reading > header h1 {
+    white-space: nowrap;
+  }
+}
+
+@container page (width >= 60rem) {
+  .pair {
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: start;
+  }
+  .write {
+    display: grid;
+    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 4rem;
+  }
+  .write form {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    align-content: start;
+  }
+  .write textarea {
+    min-height: 14rem;
+  }
+  .diary {
+    display: grid;
+    grid-template-columns: 24.875rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    padding-block: 1.5rem 0;
+  }
+  .diary > header {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #a7b9b0;
+  }
+  /* A lista rola sozinha e fica no lugar. A leitura rola com a página. */
+  .history {
+    position: sticky;
+    top: var(--bar);
+    align-self: start;
+    overflow-y: auto;
+    max-height: calc(100dvh - var(--bar) - 6.0625rem);
+    margin-left: -0.375rem;
+    padding: 1.5rem 1.25rem 2.5rem 0.375rem;
+    scrollbar-width: thin;
+    scrollbar-color: #a7b9b0 transparent;
+  }
+  /* Sem notas para escolher, não há duas colunas. */
+  .alone {
+    grid-column: 1 / -1;
+    padding-right: 0;
+  }
+  .pane {
+    padding: 1.5rem 0 2.5rem 2.5rem;
+    border-left: 1px solid #a7b9b0;
+  }
+  p.pane {
+    display: block;
+  }
+  .diary .return {
+    display: none;
+  }
+}
+
+@container page (width >= 80rem) {
+  .bar,
+  main {
+    --side: 4rem;
+    --bar: 5.25rem;
+  }
+}
+
+/* Tela baixa, como o celular deitado: o conteúdo fica com a altura toda. */
+@media (max-height: 30rem) {
+  :root {
+    scroll-padding: 1rem;
+  }
+  .bar,
+  .tabs,
+  .history {
+    position: static;
+  }
+  .history {
+    overflow: visible;
+    max-height: none;
+  }
+  .landscape {
+    display: none;
+  }
+}
+
+/* Único movimento: 150 ms na confirmação, e só para quem não pediu menos movimento. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-still]) .saved {
+    animation: arrive 150ms ease-out;
+  }
+}
+
+@keyframes arrive {
+  from {
+    background: var(--yellow);
+  }
+}

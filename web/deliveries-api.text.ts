@@ -1,0 +1,81 @@
+import { texts } from "./language.js";
+
+export const words = texts(
+  {
+    /** Uma saída já conferida, no nome que a pessoa escolhe. */
+    collected: (litres: string, day: string) => `${litres}, coleta de ${day}`,
+    collectedAccepted: (litres: string, day: string, accepted: string) =>
+      `${litres}, coleta de ${day}, ${accepted} aceitos`,
+    gone: (heads: string, alias: string, at: string) => `Já saiu: ${heads}, por ${alias}, ${at}`,
+    beforeSale: (day: string) => `A venda é de ${day}. Escolha esse dia ou um depois.`,
+    noQuantity: "Escreva quanto saiu nesta entrega.",
+    whole: "Escreva um número inteiro de cabeças, como 3.",
+    onlyNumber: "Escreva só o número, maior que zero, como 8 ou 8,5.",
+    tooMuch: (left: string) => `Falta entregar ${left}. A entrega não pode passar disso.`,
+    needsWeight: "Escreva o peso de carcaça em kg. O preço desta venda é por arroba.",
+    weight: "Escreva o peso em kg, como 702 ou 702,5.",
+    whichCollection: "Escolha a coleta.",
+    whichExit: "Diga se este gado já saiu do lote ou não.",
+    exitTooBig: (left: string) =>
+      `Falta entregar ${left}, menos que esta saída. Ela não cabe nesta venda.`,
+    exitTooOld: "Esta saída é de antes da venda.",
+    quantity: "Quantidade",
+    day: "Dia da entrega",
+    carcass: "Peso de carcaça",
+    noCarcass: "não informado",
+    accepted: "Aceito pelo laticínio",
+    noAnswer: "ainda sem resposta",
+    left: "Falta entregar agora",
+  },
+  {
+    collected: (litres, day) => `${litres}, milk pickup on ${day}`,
+    collectedAccepted: (litres, day, accepted) =>
+      `${litres}, milk pickup on ${day}, ${accepted} accepted`,
+    gone: (heads, alias, at) => `Already out: ${heads}, by ${alias}, ${at}`,
+    beforeSale: (day) => `The sale is dated ${day}. Choose that day or a later one.`,
+    noQuantity: "Enter how much went out in this delivery.",
+    whole: "Enter a whole number of head, like 3.",
+    onlyNumber: "Enter only the number, greater than zero, like 8 or 8.5.",
+    tooMuch: (left) => `Left to deliver: ${left}. The delivery cannot be more than that.`,
+    needsWeight:
+      "Enter the carcass weight in kg. The price of this sale is per arroba (15\u00a0kg carcass weight).",
+    weight: "Enter the weight in kg, like 702 or 702.5.",
+    whichCollection: "Choose the milk pickup.",
+    whichExit: "Say whether these cattle have already left the lot.",
+    exitTooBig: (left) =>
+      `Left to deliver: ${left}, less than this exit. It does not fit in this sale.`,
+    exitTooOld: "This exit is from before the sale.",
+    quantity: "Quantity",
+    day: "Delivery date",
+    carcass: "Carcass weight",
+    noCarcass: "not provided",
+    accepted: "Accepted by the milk plant",
+    noAnswer: "no answer yet",
+    left: "Left to deliver now",
+  },
+  {
+    collected: (litres, day) => `${litres}, recolección del ${day}`,
+    collectedAccepted: (litres, day, accepted) =>
+      `${litres}, recolección del ${day}, ${accepted} aceptados`,
+    gone: (heads, alias, at) => `Ya salió: ${heads}, por ${alias}, ${at}`,
+    beforeSale: (day) => `La venta es del ${day}. Elija ese día o uno posterior.`,
+    noQuantity: "Escriba cuánto salió en esta entrega.",
+    whole: "Escriba un número entero de cabezas, como 3.",
+    onlyNumber: "Escriba solo el número, mayor que cero, como 8 u 8,5.",
+    tooMuch: (left) => `Falta entregar ${left}. La entrega no puede pasar de eso.`,
+    needsWeight:
+      "Escriba el peso en canal, en kg. El precio de esta venta es por arroba (15\u00a0kg de canal).",
+    weight: "Escriba el peso en kg, como 702 o 702,5.",
+    whichCollection: "Elija la recolección.",
+    whichExit: "Diga si este ganado ya salió del lote o no.",
+    exitTooBig: (left) => `Falta entregar ${left}, menos que esta salida. No cabe en esta venta.`,
+    exitTooOld: "Esta salida es de antes de la venta.",
+    quantity: "Cantidad",
+    day: "Fecha de la entrega",
+    carcass: "Peso en canal",
+    noCarcass: "no informado",
+    accepted: "Aceptado por la planta",
+    noAnswer: "aún sin respuesta",
+    left: "Falta entregar ahora",
+  },
+);

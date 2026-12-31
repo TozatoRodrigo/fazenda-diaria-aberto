@@ -1,0 +1,43 @@
+import { texts } from "./language.js";
+
+export const words = texts(
+  {
+    buyer: "Comprador",
+    day: "Dia da venda",
+    quantity: "Quantidade",
+    price: "Preço",
+    per: (price: string, unit: string) => `${price} por ${unit}`,
+    priced: "Quantidade na conta",
+    net: "Líquido estimado",
+    payments: "Quando recebe",
+    milkMonth: "Mês do leite",
+    offer: "Oferta",
+    conditions: "Condições",
+  },
+  {
+    buyer: "Buyer",
+    day: "Sale date",
+    quantity: "Quantity",
+    price: "Price",
+    per: (price, unit) => `${price} per ${unit}`,
+    priced: "Quantity in the calculation",
+    net: "Estimated net",
+    payments: "When you get paid",
+    milkMonth: "Milk month",
+    offer: "Offer",
+    conditions: "Terms",
+  },
+  {
+    buyer: "Comprador",
+    day: "Fecha de la venta",
+    quantity: "Cantidad",
+    price: "Precio",
+    per: (price, unit) => `${price} por ${unit}`,
+    priced: "Cantidad en el cálculo",
+    net: "Neto estimado",
+    payments: "Cuándo cobra",
+    milkMonth: "Mes de la leche",
+    offer: "Oferta",
+    conditions: "Condiciones",
+  },
+);
